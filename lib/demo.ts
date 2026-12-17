@@ -1,4 +1,4 @@
-import {emptyRemark, type Snapshot, type Operation, calculate, validateMark} from './model.ts';
+import {emptyRemark, type Snapshot, type Operation, calculate, validateMark, teachesSubject} from './model.ts';
 export function demoData():Snapshot {
  const school={id:'demo-school',name:'Excellence Bilingual Academy',address:'Douala, Cameroon',year:'2026/2027'};
  const classes=[{id:'c1',name:'Form 1A',level:'Form 1',section:'English' as const},{id:'c2',name:'Form 1B',level:'Form 1',section:'English' as const},{id:'c3',name:'Sixième A',level:'Sixième',section:'French' as const}];
@@ -11,6 +11,23 @@ export function demoData():Snapshot {
  return {school,role:'admin',user_id:'admin',classes,students,subjects,members,marks,submissions,remarks:students.map(s=>emptyRemark(s.id,1)),approvals:[]};
 }
 export function demoOperation(s:Snapshot,op:Operation):Snapshot{const next=structuredClone(s);const term=Number(op.term||1);
+ if(op.kind==='assign_class_master'){
+  const item=op.item as {class_id:string;teacher_id:string|null};
+  const room=next.classes.find(room=>room.id===item.class_id);
+  if(!room)throw Error('Unknown class');
+  if(item.teacher_id&&!next.subjects.some(subject=>subject.class_id===room.id&&teachesSubject(next,subject,item.teacher_id!)))throw Error('The class master or mistress must teach a subject in this class');
+  room.class_master_id=item.teacher_id;
+ }
+ if(op.kind==='assign_subject_teachers'){
+  const item=op.item as {id:string;teacher_id:string;co_teacher_ids:string[]};
+  const subject=next.subjects.find(subject=>subject.id===item.id);
+  if(!subject)throw Error('Unknown subject');
+  subject.teacher_id=item.teacher_id;
+  next.co_teachers=(next.co_teachers||[]).filter(assignment=>assignment.subject_id!==subject.id);
+  for(const user_id of new Set(item.co_teacher_ids)){
+   if(user_id!==item.teacher_id)next.co_teachers.push({subject_id:subject.id,user_id});
+  }
+ }
  if(op.kind==='save_marks'){const subject=next.subjects.find(x=>x.id===op.subject_id);if(!subject)throw Error('Unknown assignment');if(next.approvals.some(a=>a.class_id===subject.class_id&&a.term===Math.ceil(Number(op.sequence)/2)))throw Error('Results are approved. Reopen first.');if(next.submissions.some(a=>a.subject_id===subject.id&&a.sequence===op.sequence&&a.status==='submitted'))throw Error('Submission is locked. Reopen first.');for(const m of op.marks as Snapshot['marks']){if(m.status==='mark')validateMark(m.value);const old=next.marks.find(x=>x.student_id===m.student_id&&x.subject_id===subject.id&&x.sequence===op.sequence);if((old?.revision||0)!==m.revision)throw Error('Conflict: another device changed these marks. Refresh and review.');next.marks=next.marks.filter(x=>!(x.student_id===m.student_id&&x.subject_id===subject.id&&x.sequence===op.sequence));next.marks.push({...m,subject_id:subject.id,sequence:Number(op.sequence),revision:m.revision+1});}}
  if(op.kind==='save_marks')for(const m of (op.removed||[]) as Snapshot['marks'])next.marks=next.marks.filter(x=>!(x.student_id===m.student_id&&x.subject_id===op.subject_id&&x.sequence===op.sequence));
  if(op.kind==='submit'){const sub=next.subjects.find(x=>x.id===op.subject_id)!;for(const st of next.students.filter(x=>x.class_id===sub.class_id))if(!next.marks.find(m=>m.student_id===st.id&&m.subject_id===sub.id&&m.sequence===op.sequence))throw Error('Complete missing marks first.');next.submissions=next.submissions.filter(x=>!(x.subject_id===op.subject_id&&x.sequence===op.sequence));next.submissions.push({subject_id:String(op.subject_id),sequence:Number(op.sequence),status:'submitted',note:''});}
@@ -24,4 +41,10 @@ export function demoOperation(s:Snapshot,op:Operation):Snapshot{const next=struc
  if(op.kind==='class')next.classes.push(op.item as Snapshot['classes'][number]);
  if(op.kind==='student')next.students.push(op.item as Snapshot['students'][number]);
  if(op.kind==='subject')next.subjects.push(op.item as Snapshot['subjects'][number]);
+ if(op.kind==='assign_subject_teachers'||op.kind==='delete_subject'){
+  for(const room of next.classes){
+   const master=room.class_master_id;
+   if(master&&!next.subjects.some(subject=>subject.class_id===room.id&&teachesSubject(next,subject,master)))room.class_master_id=null;
+  }
+ }
  return next;}

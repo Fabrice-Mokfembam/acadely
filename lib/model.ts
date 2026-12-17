@@ -1,7 +1,7 @@
 export type Role = 'admin' | 'teacher';
 export type Section = 'English' | 'French';
-export interface School { id:string; name:string; address:string; year:string; logo_data?:string|null; remark_ranges?:RemarkRange[]; }
-export interface ClassRoom { id:string; name:string; level:string; section:Section; }
+export interface School { id:string; name:string; address:string; year:string; logo_data?:string|null; remark_ranges?:RemarkRange[]; report_class_master_name?:string|null; }
+export interface ClassRoom { id:string; name:string; level:string; section:Section; class_master_id?:string|null; }
 export interface Student { id:string; class_id:string; code:string; name:string; dob:string; }
 export interface Member { user_id:string; name:string; email:string; role:Role; }
 export interface Subject { id:string; class_id:string; name:string; coefficient:number; teacher_id:string; }
@@ -11,7 +11,18 @@ export interface Remark { student_id:string; term:number; teacher:string; princi
 export interface ResultRow { subject_id:string; name:string; teacher:string; coefficient:number; seq1:number|null; seq2:number|null; average:number|null; points:number; exempt:boolean; position?:number; }
 export interface Result { student:Student; rows:ResultRow[]; average:number; seq1:number; seq2:number; totalPoints:number; totalCoef:number; position:number; size:number; remark:Remark; termAverages?:number[]; annualAverage?:number; annualPosition?:number; }
 export interface Approval { class_id:string; term:number; approved_at:string; results:Result[]; }
-export interface Snapshot { school:School; role:Role; user_id:string; classes:ClassRoom[]; students:Student[]; subjects:Subject[]; members:Member[]; marks:Mark[]; submissions:Submission[]; remarks:Remark[]; approvals:Approval[]; }
+export interface ClassProgress {
+ class_id:string;
+ class_master_id:string|null;
+ class_master_name:string|null;
+ approved_terms:number[];
+ subjects:{id:string;name:string;teachers:{name:string;email:string}[];submissions:Record<string,Submission['status']>}[];
+}
+export interface Snapshot { school:School; role:Role; user_id:string; classes:ClassRoom[]; students:Student[]; subjects:Subject[]; members:Member[]; marks:Mark[]; submissions:Submission[]; remarks:Remark[]; approvals:Approval[]; co_teachers?:{subject_id:string;user_id:string}[]; class_progress?:ClassProgress[]; }
+
+export function teachesSubject(snapshot:Snapshot, subject:Subject, userId:string) {
+ return subject.teacher_id===userId || !!snapshot.co_teachers?.some(assignment=>assignment.subject_id===subject.id&&assignment.user_id===userId);
+}
 export type Operation = {kind:string; [key:string]:unknown};
 export const emptyRemark=(student_id:string,term:number):Remark=>({student_id,term,teacher:'',principal:'',absences:0,lateness:0,conduct:'Satisfactory',promotion:''});
 export interface RemarkRange {min:number;en:string;fr:string}

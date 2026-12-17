@@ -34,6 +34,22 @@
   background: var(--lavender);
 }
 
+.class-progress-group {
+  border-top: 1px solid var(--line);
+}
+
+.class-progress-group summary {
+  padding: 15px 24px;
+  cursor: pointer;
+}
+
+.class-progress-group summary span {
+  color: var(--muted);
+}
+
+.co-teacher-options { margin: 0 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.co-teacher-options label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+
 .teacher-directory-table ul {
   display: flex;
   flex-wrap: wrap;

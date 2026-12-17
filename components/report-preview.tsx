@@ -11,7 +11,7 @@ export default function ReportPreview({results, classResults, school, room, term
   onDownload: (action: () => Promise<void>) => void;
 }) {
   const [withPhoto, setWithPhoto] = useState(false);
-  const [classMasterName, setClassMasterName] = useState('');
+  const [classMasterName, setClassMasterName] = useState(school.report_class_master_name ?? '');
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [reading, setReading] = useState(0);
   const [error, setError] = useState('');

@@ -9,6 +9,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/001_school_reports.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/002_platform_admin.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/003_platform_admin_management.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/004_teaching_assignments.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -33,9 +34,32 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await assert.rejects(()=>op(teacher,{kind:'approve',class_id:cid,term:1}),/Administrator only/);
  await op(admin,{kind:'approve',class_id:cid,term:1});
  const approved=await db.query<{results:{average:number,totalPoints:number}[]}>('select results from public.approvals where school_id=$1 and term=1',[school]);assert.equal(approved.rows[0].results[0].totalPoints,95);assert.ok(Math.abs(approved.rows[0].results[0].average-95/7)<1e-9);
+ await assert.rejects(()=>op(admin,{kind:'assign_class_master',item:{class_id:cid,teacher_id:outsider}}),/must teach/);
+ await op(admin,{kind:'assign_class_master',item:{class_id:cid,teacher_id:teacher}});
+ await as(teacher,async()=>{
+  const result=await db.query<{s:{class_progress:{subjects:{id:string;submissions:Record<string,string>}[];approved_terms:number[]}[];marks:{subject_id:string}[];approvals:unknown[]}}>('select public.school_snapshot($1) s',[school]);
+  const snapshot=result.rows[0].s;
+  assert.deepEqual(snapshot.class_progress[0].approved_terms,[1]);
+  assert.equal(snapshot.class_progress[0].subjects.find(subject=>subject.id===sub2)?.submissions['1'],'submitted');
+  assert.ok(snapshot.marks.every(mark=>mark.subject_id===sub));
+  assert.equal(snapshot.approvals.length,0);
+ });
+ await assert.rejects(()=>op(teacher,{kind:'assign_subject_teachers',item:{id:sub2,teacher_id:teacher}}),/Administrator only/);
+ await db.query("insert into public.memberships values($1,$2,'Replacement','replacement@example.com','teacher')",[school,outsider]);
+ const frozen=await db.query('select results,school_snapshot from public.approvals where school_id=$1 and term=1',[school]);
+ await op(admin,{kind:'assign_subject_teachers',item:{id:sub,teacher_id:outsider,co_teacher_ids:[teacher]}});
+ await assert.rejects(()=>op(outsider,{kind:'save_marks',subject_id:sub,sequence:1,marks:[mark(sub,1,19,1)]}),/approved/i);
+ await op(outsider,{kind:'save_marks',subject_id:sub,sequence:3,marks:[mark(sub,3,14)]});
+ await op(teacher,{kind:'save_marks',subject_id:sub,sequence:3,marks:[mark(sub,3,15,1)]});
+ await op(admin,{kind:'assign_subject_teachers',item:{id:sub,teacher_id:outsider,co_teacher_ids:[]}});
+ await assert.rejects(()=>op(teacher,{kind:'save_marks',subject_id:sub,sequence:3,marks:[]}),/access denied/i);
+ const vacancy=await db.query<{class_master_id:string|null}>('select class_master_id from public.classes where id=$1',[cid]);
+ assert.equal(vacancy.rows[0].class_master_id,null);
+ assert.deepEqual((await db.query('select results,school_snapshot from public.approvals where school_id=$1 and term=1',[school])).rows,frozen.rows);
+ await op(admin,{kind:'assign_subject_teachers',item:{id:sub,teacher_id:teacher,co_teacher_ids:[]}});
  await assert.rejects(()=>op(admin,{kind:'reopen_subject',subject_id:sub,sequence:1}),/approved/i);
  await assert.rejects(()=>op(admin,{kind:'student',item:{id:crypto.randomUUID(),class_id:cid,code:'ST2',name:'Later'}}),/locked/i);
- for(const q of [3,4,5,6])for(const sb of [sub,sub2]){await op(admin,{kind:'save_marks',subject_id:sb,sequence:q,marks:[mark(sb,q,15)]});await op(admin,{kind:'submit',subject_id:sb,sequence:q});}
+ for(const q of [3,4,5,6])for(const sb of [sub,sub2]){if(q!==3||sb!==sub)await op(admin,{kind:'save_marks',subject_id:sb,sequence:q,marks:[mark(sb,q,15)]});await op(admin,{kind:'submit',subject_id:sb,sequence:q});}
  await assert.rejects(()=>op(admin,{kind:'approve',class_id:cid,term:3}),/Approve terms/);
  await op(admin,{kind:'approve',class_id:cid,term:2});
  await op(admin,{kind:'remark',remark:{student_id:st,term:3,teacher:'Good',principal:'Well done',absences:0,lateness:0,conduct:'Good',promotion:'Promoted to Form 2'}});

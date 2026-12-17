@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import {Search} from 'lucide-react';
-import type {Snapshot} from '../lib/model';
+import {teachesSubject, type Snapshot} from '../lib/model';
 import ViewSwitch, {type ListView} from './view-switch';
 
 export default function TeacherDirectory({snapshot, search, onSearch}: {
@@ -18,7 +18,7 @@ export default function TeacherDirectory({snapshot, search, onSearch}: {
     .map(teacher => ({
       ...teacher,
       initials: teacher.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join(''),
-      assignments: snapshot.subjects.filter(subject => subject.teacher_id === teacher.user_id),
+      assignments: snapshot.subjects.filter(subject => teachesSubject(snapshot, subject, teacher.user_id)),
     }));
   const classNames = new Map(snapshot.classes.map(room => [room.id, room.name]));
   const assignmentLabel = (assignment: Snapshot['subjects'][number]) =>
