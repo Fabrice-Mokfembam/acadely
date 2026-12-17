@@ -5,4 +5,31 @@ import {PDFDocument} from 'pdf-lib';
 import {downloadReports} from '../lib/pdf.ts';
 import {demoData} from '../lib/demo.ts';
 import {calculate} from '../lib/model.ts';
+import {reportLayout,reportPage} from '../lib/report-layout.ts';
+
+test('dense academic reports fit a single A4 page in both formats',()=>{
+ const snapshot=demoData(),room=snapshot.classes[1],base=calculate(snapshot,room.id,1)[0];
+ const result={...base,rows:Array.from({length:35},(_,i)=>({...base.rows[i%base.rows.length],subject_id:String(i)}))};
+ for(const withPhoto of [true,false]){
+  const items=reportLayout(result,snapshot.school,room,3,true,false,{withPhoto,photos:{[result.student.id]:'data:image/png;base64,portrait'}});
+  assert.equal(items.filter(item=>item.kind==='image'&&item.source.endsWith(',portrait')).length,withPhoto?1:0);
+  for(const item of items){
+   assert.ok(item.x>=0&&item.x+item.width<=reportPage.width);
+   assert.ok(item.y>=0&&item.y+('height' in item?item.height:0)<reportPage.height);
+  }
+ }
+});
+
+test('report highlights the term average and puts the class master above the marks',()=>{
+ const snapshot=demoData(),room=snapshot.classes[1],result=calculate(snapshot,room.id,1)[0];
+ const items=reportLayout(result,snapshot.school,room,1,false,false,{classMasterName:'Mary Neba'});
+ const labels=items.filter(item=>item.kind==='text');
+ const heading=labels.find(item=>item.value==='Class Master / Mistress: Mary Neba');
+ const marks=labels.find(item=>item.value==='Subject / Teacher');
+ const average=labels.find(item=>item.value.startsWith('Overall term average'));
+ assert.ok(heading&&marks&&heading.y<marks.y);
+ assert.ok(average&&!average.bold&&average.size===10.5);
+ assert.ok(labels.some(item=>item.value==='Seq. 1'));
+ assert.ok(labels.every(item=>!/^Sequence \d+ =|^Principal:|^Parent \/ Guardian$|^Class teacher:/.test(item.value)));
+});
 test('English and French batch PDFs create valid A4 pages for every student',async()=>{const s=demoData(),room=s.classes[1],results=calculate(s,room.id,1);let blob:import('node:buffer').Blob|undefined;const oldDoc=globalThis.document;Object.assign(globalThis,{document:{createElement:()=>({href:'',download:'',click(){blob=resolveObjectURL(this.href)}})}});try{for(const french of [false,true]){await downloadReports(results,s.school,room,1,french);assert.ok(blob);const doc=await PDFDocument.load(await blob.arrayBuffer());assert.equal(doc.getPageCount(),results.length);assert.ok(Math.abs(doc.getPage(0).getWidth()-595.28)<.01);assert.ok(Math.abs(doc.getPage(0).getHeight()-841.89)<.01);}}finally{Object.assign(globalThis,{document:oldDoc})}});

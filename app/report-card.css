@@ -1,0 +1,47 @@
+.academic-preview .preview-pages {
+  align-items: center;
+  width: 100%;
+}
+.academic-preview .preview-toolbar, .academic-preview .preview-toolbar > div {
+  flex-wrap: wrap;
+}
+.academic-preview-page {
+  width: min(100%, 210mm);
+}
+.academic-sheet {
+  background: white;
+  box-shadow: 0 2px 15px #32254718;
+  width: 100%;
+}
+.academic-sheet svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.academic-photo-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+}
+.academic-photo-tools input {
+  display: block;
+  margin-top: 6px;
+  max-width: 100%;
+}
+@media print {
+  .app-shell:has(.academic-preview) { display: block; min-height: 0; }
+  .academic-preview { width: 100%; }
+  .academic-preview .academic-photo-tools { display: none !important; }
+  .academic-preview .preview-pages { display: block; width: 100%; }
+  .academic-preview-page {
+    width: 210mm;
+    height: 296.9mm;
+    break-inside: avoid;
+    break-after: page;
+  }
+  .academic-preview-page:last-child { break-after: auto; }
+  .academic-sheet { box-shadow: none; }
+  .academic-sheet svg { width: 210mm; height: 296.9mm; }
+}

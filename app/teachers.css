@@ -1,0 +1,52 @@
+.teacher-directory-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.teacher-view-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.teacher-view-switch .icon-button {
+  width: auto;
+  padding: 0 9px;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.teacher-view-switch [aria-pressed="true"] {
+  background: var(--lavender);
+  color: var(--violet);
+  font-weight: 650;
+}
+
+.teacher-directory-table, .class-directory-table {
+  min-width: 530px;
+}
+
+.class-directory-table tr.selected {
+  background: var(--lavender);
+}
+
+.teacher-directory-table ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.teacher-directory-table li {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .teacher-directory-controls { width: 100%; }
+}
