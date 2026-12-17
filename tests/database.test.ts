@@ -10,6 +10,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/002_platform_admin.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/003_platform_admin_management.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/004_teaching_assignments.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/005_school_statistics.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -37,6 +38,17 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await assert.rejects(()=>op(admin,{kind:'assign_class_master',item:{class_id:cid,teacher_id:outsider}}),/must teach/);
  await op(admin,{kind:'assign_class_master',item:{class_id:cid,teacher_id:teacher}});
  await as(teacher,async()=>{
+  const {rows}=await db.query<{stats:{classes:{passed:number;assessed:number}[];subjects:{id:string;periods:{term:{passed:number;assessed:number;score_sum:number}}}[]}}>('select public.school_statistics($1,1) stats',[school]);
+  assert.equal(rows[0].stats.classes[0].passed,1);
+  assert.equal(rows[0].stats.classes[0].assessed,1);
+  const maths=rows[0].stats.subjects.find(subject=>subject.id===sub);
+  assert.equal(maths?.periods.term.score_sum,14);
+  assert.equal(rows[0].stats.subjects.length,2);
+  const pending=await db.query<{stats:{classes:{assessed:number}[]}}>('select public.school_statistics($1,2) stats',[school]);
+  assert.equal(pending.rows[0].stats.classes[0].assessed,0);
+ });
+ await assert.rejects(()=>as(outsider,()=>db.query('select public.school_statistics($1,1)',[school])),/School access denied/);
+ await as(teacher,async()=>{
   const result=await db.query<{s:{class_progress:{subjects:{id:string;submissions:Record<string,string>}[];approved_terms:number[]}[];marks:{subject_id:string}[];approvals:unknown[]}}>('select public.school_snapshot($1) s',[school]);
   const snapshot=result.rows[0].s;
   assert.deepEqual(snapshot.class_progress[0].approved_terms,[1]);
@@ -52,6 +64,11 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await op(outsider,{kind:'save_marks',subject_id:sub,sequence:3,marks:[mark(sub,3,14)]});
  await op(teacher,{kind:'save_marks',subject_id:sub,sequence:3,marks:[mark(sub,3,15,1)]});
  await op(admin,{kind:'assign_subject_teachers',item:{id:sub,teacher_id:outsider,co_teacher_ids:[]}});
+ await as(outsider,async()=>{
+  const {rows}=await db.query<{stats:{classes:unknown[];subjects:{id:string}[]}}>('select public.school_statistics($1,1) stats',[school]);
+  assert.deepEqual(rows[0].stats.classes,[]);
+  assert.deepEqual(rows[0].stats.subjects.map(subject=>subject.id),[sub]);
+ });
  await assert.rejects(()=>op(teacher,{kind:'save_marks',subject_id:sub,sequence:3,marks:[]}),/access denied/i);
  const vacancy=await db.query<{class_master_id:string|null}>('select class_master_id from public.classes where id=$1',[cid]);
  assert.equal(vacancy.rows[0].class_master_id,null);
