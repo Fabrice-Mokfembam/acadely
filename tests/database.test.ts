@@ -12,6 +12,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/004_teaching_assignments.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/005_school_statistics.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/006_academic_management.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/007_academic_intelligence.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -38,6 +39,13 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  const approved=await db.query<{results:{average:number,totalPoints:number}[]}>('select results from public.approvals where school_id=$1 and term=1',[school]);assert.equal(approved.rows[0].results[0].totalPoints,95);assert.ok(Math.abs(approved.rows[0].results[0].average-95/7)<1e-9);
  await assert.rejects(()=>op(admin,{kind:'assign_class_master',item:{class_id:cid,teacher_id:outsider}}),/must teach/);
  await op(admin,{kind:'assign_class_master',item:{class_id:cid,teacher_id:teacher}});
+ await as(teacher,async()=>{
+  const {rows}=await db.query<{data:{rows:{kind:string;id:string;period:string;assessed:number;passed:number;from14:number}[];declines:unknown[]}}>('select public.academic_intelligence($1) data',[school]);
+  assert.ok(rows[0].data.rows.some(row=>row.kind==='class'&&row.period==='term:1'&&row.passed===1));
+  assert.ok(rows[0].data.rows.some(row=>row.id===sub&&row.period==='term:1'&&row.from14===1));
+  assert.ok(!rows[0].data.rows.some(row=>row.period==='annual'));
+ });
+ await assert.rejects(()=>as(outsider,()=>db.query('select public.academic_intelligence($1)',[school])),/School access denied/);
  await as(teacher,async()=>{
   const {rows}=await db.query<{stats:{classes:{passed:number;assessed:number}[];subjects:{id:string;periods:{term:{passed:number;assessed:number;score_sum:number}}}[]}}>('select public.school_statistics($1,1) stats',[school]);
   assert.equal(rows[0].stats.classes[0].passed,1);
@@ -91,6 +99,10 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await op(admin,{kind:'remark',remark:{student_id:st,term:3,teacher:'Good',principal:'Well done',absences:0,lateness:0,conduct:'Good',promotion:'Promoted to Form 2'}});
  await op(admin,{kind:'approve',class_id:cid,term:3});
  const annual=await db.query<{results:{annualAverage:number,remark:{promotion:string}}[]}>('select results from public.approvals where school_id=$1 and term=3',[school]);assert.ok(Math.abs(annual.rows[0].results[0].annualAverage-(95/7+30)/3)<1e-9);assert.equal(annual.rows[0].results[0].remark.promotion,'Promoted to Form 2');
+ await as(admin,async()=>{
+  const result=await db.query<{data:{rows:{kind:string;period:string;assessed:number;passed:number}[]}}>('select public.academic_intelligence($1) data',[school]);
+  assert.ok(result.rows[0].data.rows.some(row=>row.kind==='class'&&row.period==='annual'&&row.assessed===1&&row.passed===1));
+ });
  await assert.rejects(()=>op(admin,{kind:'withdraw_student',item:{student_id:st}}),/preserve it/i);
  await op(admin,{kind:'save_curriculum',item:{id:crypto.randomUUID(),class_id:cid,name:'Form 1 template'}});
  const management=await as(admin,()=>db.query<{data:{templates:{id:string}[];history:{id:string;learner_id:string}[]}}>('select public.academic_management($1) data',[school]));

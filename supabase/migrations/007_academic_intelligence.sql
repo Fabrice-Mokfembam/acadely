@@ -1,0 +1,75 @@
+-- Aggregate only submitted marks and approved results. Historical access uses
+-- the assignments on the historical class, scoped to the caller's school.
+create function public.academic_intelligence(p_school uuid,p_year text default null) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare viewer uuid:=auth.uid(); admin boolean:=private.is_admin(p_school); active_year text; selected_year text;
+begin
+ if viewer is null or not private.is_member(p_school) then raise exception 'School access denied' using errcode='42501'; end if;
+ select year into active_year from public.schools where id=p_school;
+ selected_year:=coalesce(p_year,active_year);
+ return (
+ with rooms as materialized (
+  select c.id,c.name,c.section,c.academic_year,
+   (admin or (c.class_master_id=viewer and private.teaches_class(p_school,c.id,viewer))) as class_access
+  from public.classes c where c.school_id=p_school
+ ), subjects as materialized (
+  select s.id,s.name,r.id class_id,r.name class_name,r.section,r.academic_year
+  from public.subjects s join rooms r on r.id=s.class_id
+  where s.school_id=p_school and (r.class_access or private.can_subject(p_school,s.id))
+ ), class_results as materialized (
+  select r.id class_id,r.name class_name,r.section,r.academic_year,a.term,
+   (v->'student'->>'id')::uuid student_id,v->'student'->>'name' student_name,
+   (v->>'average')::numeric term_score,(v->>'seq1')::numeric first_score,(v->>'seq2')::numeric second_score,
+   case when a.term=3 then (v->>'annualAverage')::numeric end annual_score
+  from rooms r join public.approvals a on a.school_id=p_school and a.class_id=r.id
+  cross join lateral jsonb_array_elements(a.results) v where r.class_access
+ ), class_values as (
+  select c.class_id,c.class_name,c.section,c.academic_year,c.student_id,c.student_name,p.period,p.value
+  from class_results c cross join lateral(values
+   ('term:'||c.term,c.term_score),('sequence:'||(c.term*2-1),c.first_score),
+   ('sequence:'||(c.term*2),c.second_score),('annual',c.annual_score)
+  ) p(period,value) where p.value is not null
+ ), subject_sequences as materialized (
+  select s.id subject_id,s.name subject_name,s.class_id,s.class_name,s.section,s.academic_year,
+   st.id student_id,st.name student_name,m.sequence,
+   case when m.status='absent' then 0 when m.status='mark' then m.value end value
+  from subjects s join public.submissions su on su.school_id=p_school and su.subject_id=s.id and su.status='submitted'
+  join public.marks m on m.school_id=p_school and m.subject_id=s.id and m.sequence=su.sequence
+  join public.students st on st.school_id=p_school and st.id=m.student_id and st.class_id=s.class_id
+ ), subject_terms as (
+  select subject_id,subject_name,class_id,class_name,section,academic_year,student_id,student_name,(sequence+1)/2 term,avg(value) value
+  from subject_sequences group by subject_id,subject_name,class_id,class_name,section,academic_year,student_id,student_name,(sequence+1)/2
+  having count(value)=2
+ ), subject_values as (
+  select subject_id,subject_name,class_id,class_name,section,academic_year,student_id,student_name,'sequence:'||sequence period,value from subject_sequences where value is not null
+  union all
+  select subject_id,subject_name,class_id,class_name,section,academic_year,student_id,student_name,'term:'||term,value from subject_terms
+  union all
+  select subject_id,subject_name,class_id,class_name,section,academic_year,student_id,student_name,'annual',avg(value)
+  from subject_terms group by subject_id,subject_name,class_id,class_name,section,academic_year,student_id,student_name having count(*)=3
+ ), all_values as (
+  select 'class' kind,class_id id,class_name name,class_id,class_name,section,academic_year,student_id,student_name,period,value from class_values
+  union all select 'subject',subject_id,subject_name,class_id,class_name,section,academic_year,student_id,student_name,period,value from subject_values
+ ), aggregates as (
+  select kind,id,name,class_id,class_name,section,academic_year as year,period,count(*) assessed,
+   count(*) filter(where value>=10) passed,sum(value) score_sum,min(value) lowest,max(value) highest,
+   count(*) filter(where value<10) below10,count(*) filter(where value>=10 and value<12) from10,
+   count(*) filter(where value>=12 and value<14) from12,count(*) filter(where value>=14 and value<16) from14,
+   count(*) filter(where value>=16) from16
+  from all_values group by kind,id,name,class_id,class_name,section,academic_year,period
+ ), declines as (
+  select a.kind,a.id,a.name,a.class_id,a.class_name,a.section,a.student_name,a.period,
+   b.value previous,a.value current
+  from all_values a join all_values b on b.kind=a.kind and b.id=a.id and b.student_id=a.student_id and b.academic_year=a.academic_year
+   and b.period=case when a.period like 'sequence:%' then 'sequence:'||(split_part(a.period,':',2)::int-1)
+                  when a.period like 'term:%' then 'term:'||(split_part(a.period,':',2)::int-1) end
+  where a.academic_year=selected_year and b.value-a.value>=2
+ )
+ select jsonb_build_object('active_year',active_year,'year',selected_year,
+  'years',coalesce((select jsonb_agg(y order by y desc) from (select distinct academic_year y from rooms where class_access or exists(select 1 from subjects s where s.class_id=rooms.id) union select active_year) ys),'[]'::jsonb),
+  'rows',coalesce((select jsonb_agg(to_jsonb(a) order by year,kind,name,class_name,period) from aggregates a),'[]'::jsonb),
+  'declines',coalesce((select jsonb_agg(to_jsonb(d) order by previous-current desc,student_name) from declines d),'[]'::jsonb))
+ );
+end; $$;
+revoke all on function public.academic_intelligence(uuid,text) from public,anon;
+grant execute on function public.academic_intelligence(uuid,text) to authenticated;
