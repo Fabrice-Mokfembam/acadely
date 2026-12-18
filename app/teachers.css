@@ -172,3 +172,11 @@
 .teacher-account h3 { font-size:15px; margin-bottom:8px; }
 .teacher-account section p { font-size:12px; color:var(--muted); line-height:1.6; margin-bottom:14px; }
 .teacher-card>.button { margin-top:14px; }
+.class-list-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 24px 20px;}
+.class-list-filters .field{margin:0;min-width:0;}
+.class-list-preview-heading{display:flex;gap:10px;align-items:center;padding:14px 24px;background:var(--lavender);color:var(--ink);}
+.class-list-preview-heading svg{color:var(--violet);}
+.class-list-preview-heading small{display:block;color:var(--muted);margin-top:4px;}
+.class-list-preview td:nth-child(n+4),.class-list-preview th:nth-child(n+4){text-align:center;}
+.class-list-preview td:nth-child(3){min-width:160px;}
+@media(max-width:800px){.class-list-filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 16px 16px;}}
