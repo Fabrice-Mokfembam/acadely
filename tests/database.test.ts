@@ -14,6 +14,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/006_academic_management.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/007_academic_intelligence.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/008_notifications.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/009_teacher_accounts.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -132,6 +133,18 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.query('delete from public.classes where id in ($1,$2)',[nextClass,nextClass2]);
  await db.query("update public.schools set year='2026/2027' where id=$1",[school]);
  await as(teacher,async()=>{const r=await db.query<{s:{subjects:unknown[],approvals:unknown[]}}>('select public.school_snapshot($1) s',[school]);assert.equal(r.rows[0].s.subjects.length,1);assert.equal(r.rows[0].s.approvals.length,0);await assert.rejects(()=>db.query("insert into public.schools(name) values('Hacked')"),/permission denied/)});
+ await as(admin,async()=>{assert.equal((await db.query<{allowed:boolean}>('select public.can_reset_teacher($1,$2) allowed',[school,teacher])).rows[0].allowed,true);assert.equal((await db.query<{allowed:boolean}>('select public.can_reset_teacher($1,$2) allowed',[school,admin])).rows[0].allowed,false)});
+ await assert.rejects(()=>as(teacher,()=>db.query('select public.set_teacher_active($1,$2,false)',[school,teacher])),/Administrator only/);
+ await as(admin,()=>db.query('select public.set_teacher_active($1,$2,false)',[school,teacher]));
+ await as(teacher,async()=>{
+  assert.equal((await db.query('select id from public.schools where id=$1',[school])).rows.length,0);
+  assert.equal((await db.query('select id from public.subjects where school_id=$1',[school])).rows.length,0);
+  await assert.rejects(()=>db.query('select public.school_snapshot($1)',[school]),/School access denied/);
+  await assert.rejects(()=>db.query('select public.academic_intelligence($1)',[school]),/School access denied/);
+ });
+ await assert.rejects(()=>op(teacher,{kind:'save_marks',subject_id:sub,sequence:3,marks:[]}),/School access denied/);
+ await as(admin,()=>db.query('select public.set_teacher_active($1,$2,true)',[school,teacher]));
+ await as(teacher,async()=>assert.equal((await db.query('select id from public.subjects where school_id=$1',[school])).rows.length,1));
  await op(admin,{kind:'reopen_class',class_id:cid,term:1});const counts=await db.query<{n:number}>('select count(*)::int n from public.approvals where school_id=$1',[school]);assert.equal(counts.rows[0].n,1);
  await db.query('insert into public.platform_admins(user_id,created_by) values($1,$1)',[admin]);
  await as(outsider,async()=>{const status=await db.query<{ok:boolean}>('select public.is_platform_admin() ok');assert.equal(status.rows[0].ok,false);await assert.rejects(()=>db.query('select public.platform_overview()'),/Platform owner access required/)});

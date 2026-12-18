@@ -11,6 +11,7 @@ export function demoData():Snapshot {
  return {school,role:'admin',user_id:'admin',classes,students,subjects,members,marks,submissions,remarks:students.map(s=>emptyRemark(s.id,1)),approvals:[]};
 }
 export function demoOperation(s:Snapshot,op:Operation):Snapshot{const next=structuredClone(s);const term=Number(op.term||1);
+ if(op.kind==='import_academic')return (op.items as Operation[]).reduce(demoOperation,next);
  if(op.kind==='assign_class_master'){
   const item=op.item as {class_id:string;teacher_id:string|null};
   const room=next.classes.find(room=>room.id===item.class_id);

@@ -15,7 +15,7 @@ export async function POST(request:Request){
  let body:Record<string,unknown>;
  try{body=await request.json() as Record<string,unknown>}catch{return Response.json({error:'Invalid request.'},{status:400})}
  const name=String(body.name||'').trim(),email=String(body.email||'').trim().toLowerCase(),password=String(body.password||''),school=String(body.school||'').trim(),address=String(body.address||'').trim(),year=String(body.year||'').trim();
- if(name.length<2||name.length>120||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12||school.length<2||school.length>200||!/^20\d{2}\/20\d{2}$/.test(year))return Response.json({error:'Enter valid administrator, school and password details.'},{status:400});
+ if(name.length<2||name.length>120||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<6||school.length<2||school.length>200||!/^20\d{2}\/20\d{2}$/.test(year))return Response.json({error:'Enter valid administrator, school and password details.'},{status:400});
  const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{name,must_change_password:true}});
  if(createError)return Response.json({error:createError.message},{status:400});
  const {data:schoolId,error:schoolError}=await admin.rpc('platform_create_school',{p_user:created.user.id,p_admin_name:name,p_admin_email:email,p_school_name:school,p_address:address,p_year:year,p_actor:user.id});

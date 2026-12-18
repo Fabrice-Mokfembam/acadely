@@ -62,6 +62,26 @@
 .teacher-directory-table li {
   margin: 0;
 }
+.teacher-directory-table { table-layout: fixed; width: 100%; }
+.teacher-directory-table th:first-child { width: 28%; }
+.teacher-directory-table th:nth-child(2) { width: 17%; }
+.teacher-directory-table th:nth-child(3) { width: 21%; }
+.teacher-directory-table th:nth-child(4) { width: 12%; }
+.teacher-directory-table td { overflow-wrap: anywhere; vertical-align: middle; }
+.teacher-directory-table td:first-child small { display:block; margin-top:5px; }
+.teacher-row-actions { display:flex; flex-wrap:wrap; gap:8px 12px; }
+.teacher-row-actions .text-button { text-align:left; display:inline-flex; align-items:center; gap:5px; white-space:normal; }
+.teacher-card .teacher-row-actions { margin-top:14px; }
+.teacher-assignment-editor { display:grid; gap:14px; }
+.teacher-assignment-list { max-height:43vh; overflow:auto; border:1px solid var(--line); border-radius:9px; }
+.teacher-assignment-list section+section { border-top:1px solid var(--line); }
+.teacher-assignment-list h3 { padding:10px 12px; background:var(--lavender); font-size:13px; }
+.teacher-assignment-list h3 small { color:var(--muted); font-weight:400; margin-left:6px; }
+.teacher-assignment-option { display:grid; grid-template-columns:minmax(0,1fr) minmax(125px,42%); align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--line); font-size:12px; }
+.teacher-assignment-option small { display:block; color:var(--muted); margin-top:4px; font-size:10px; }
+.teacher-assignment-option select { font-size:11px; padding:7px; width:100%; }
+.teacher-new-subject { border:1px solid var(--line); padding:12px; border-radius:9px; }
+.teacher-assignment-editor .form-hint { margin:0; }
 
 @media (max-width: 600px) {
   .teacher-directory-controls { width: 100%; }
@@ -148,3 +168,7 @@
 .notification-preferences label {display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;}
 .notification-bell {position:relative;}
 .notification-bell small {position:absolute;top:-5px;right:-4px;background:var(--violet);color:white;border-radius:10px;min-width:15px;padding:2px 4px;font-size:9px;}
+.teacher-account section { border-top:1px solid var(--line); padding:18px 0; }
+.teacher-account h3 { font-size:15px; margin-bottom:8px; }
+.teacher-account section p { font-size:12px; color:var(--muted); line-height:1.6; margin-bottom:14px; }
+.teacher-card>.button { margin-top:14px; }

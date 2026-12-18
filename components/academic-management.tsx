@@ -63,7 +63,7 @@ export default function AcademicManagement({snapshot, transact, provision, busy,
     const teacherRows=rows.filter(row=>row[0].toLowerCase()==='teacher');
     const planned=new Set(teachers.keys());
     const workbookEmails=new Set<string>();
-    for(const row of teacherRows){const email=row[6].toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email)||row[7].length<2||row[8].length<12)throw Error('Teacher rows need a valid email, name and 12-character password.');if(workbookEmails.has(email))throw Error(`Duplicate teacher email: ${email}`);workbookEmails.add(email);planned.add(email)}
+    for(const row of teacherRows){const email=row[6].toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email)||row[7].length<2||row[8].length<6)throw Error('Teacher rows need a valid email, name and password of at least 6 characters.');if(workbookEmails.has(email))throw Error(`Duplicate teacher email: ${email}`);workbookEmails.add(email);planned.add(email)}
     const subjectKeys=new Set(snapshot.subjects.map(subject=>subject.class_id+'|'+subject.name.toLowerCase()));
     for(const [type,name,,section,subject,coefficient,email] of rows){
       const kind=type.toLowerCase();if(!['teacher','class','subject','assignment'].includes(kind))throw Error(`Unknown row type: ${type}`);
