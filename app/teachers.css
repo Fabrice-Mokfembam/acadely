@@ -66,3 +66,11 @@
 @media (max-width: 600px) {
   .teacher-directory-controls { width: 100%; }
 }
+.academic-form { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 24px; }
+.academic-form>strong { min-width:88px; }
+.academic-form input,.academic-form select { max-width:100%; }
+.academic-secondary > summary { padding:18px 24px; cursor:pointer; }
+.academic-secondary > summary strong { font-size:14px; }
+.academic-secondary > summary small { margin-left:10px; color:var(--muted); font-size:11px; }
+.academic-secondary[open] > summary { border-bottom:1px solid var(--line); }
+.academic-secondary > .panel { margin:12px; }

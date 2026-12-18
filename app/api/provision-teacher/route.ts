@@ -16,5 +16,5 @@ export async function POST(request:Request){
  if(createError)return Response.json({error:createError.message},{status:400});
  const {error:insertError}=await admin.from('memberships').insert({school_id:body.school_id,user_id:created.user.id,name:body.name.trim(),email:body.email,role:'teacher'});
  if(insertError){await admin.auth.admin.deleteUser(created.user.id);return Response.json({error:insertError.message},{status:400});}
- return Response.json({ok:true});
+ return Response.json({ok:true,user_id:created.user.id});
 }
