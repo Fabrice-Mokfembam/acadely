@@ -137,3 +137,14 @@
 .statistics-tabs { display:inline-flex; gap:4px; padding:4px; border:1px solid var(--line); border-radius:10px; background:var(--paper); margin-bottom:16px; }
 .statistics-tabs button { padding:10px 14px; border-radius:7px; background:transparent; color:var(--muted); font-size:12px; font-weight:550; }
 .statistics-tabs button[aria-pressed=true] { background:var(--lavender); color:var(--violet); }
+.notification-item {display:flex;align-items:flex-start;gap:14px;padding:18px 24px;border-top:1px solid var(--line);}
+.notification-item.unread {background:#faf8ff;}
+.notification-symbol {width:38px;height:38px;display:grid;place-items:center;background:var(--lavender);color:var(--violet);border-radius:10px;flex-shrink:0;}
+.notification-item>div {flex:1;min-width:0;}
+.notification-item p {font-size:13px;margin:5px 0;color:var(--muted);line-height:1.5;}
+.notification-item small {font-size:11px;color:var(--muted);}
+.notification-item strong {font-size:14px;}
+.notification-preferences {display:flex;flex-direction:column;gap:15px;padding:0 24px 24px;align-items:flex-start;}
+.notification-preferences label {display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;}
+.notification-bell {position:relative;}
+.notification-bell small {position:absolute;top:-5px;right:-4px;background:var(--violet);color:white;border-radius:10px;min-width:15px;padding:2px 4px;font-size:9px;}

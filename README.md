@@ -68,6 +68,13 @@ Calculations retain precision; display rounds to two decimals. Equal exact avera
 
 A missing mark is not zero and blocks submission/approval. **Absence counts as zero** in this build. An exemption excludes the subject and its coefficient and must cover both sequences. These are explicit implementation policies; confirm the absence/exemption policy with each school before real use. Automatic remark ranges default to 16+, 14+, 12+, 10+, below 10. Each school administrator can edit the thresholds and English/French labels in Academic setup → Edit automatic remark ranges. Approved reports preserve their original settings.
 
+## Notifications
+
+In-app alerts are stored when submissions are returned, classes finish submissions, or sequence deadlines change. Teachers can opt into WhatsApp and update email preferences in Notifications. A scheduled server request to `POST /api/notifications/dispatch` creates deadline reminders (within 24 hours) and processes queued deliveries. Configure a scheduler to call this endpoint every 5 minutes with the bearer `NOTIFICATION_CRON_SECRET`; use `npm run notifications:dispatch` for a manual local test while the app is running. The scheduler must be configured on the chosen host.
+
+Email requires a Resend sending API key and verified sender address. WhatsApp requires a Meta Cloud API business number, access token, Graph API version, and an approved utility message template. Configure the template with four positional body variables (school name, notification title, message, Acadely link) and the corresponding language. Set all values in server-only environment variables listed in `.env.example`. Set `APP_URL` to the deployment origin. Providers are optional; unconfigured channels remain queued and in-app alerts continue working. Successful provider acceptance is recorded as sent; final WhatsApp delivery/read receipts are not tracked. Send only to recipients who have opted in, and test with your own contact details first.
+
+
 ## Offline use
 
 First sign in online and open/download the school and relevant assignment. The service worker caches the shell/assets as they are visited; Dexie/IndexedDB stores the school snapshot and draft. Offline entry and saving are supported; final submission and approval need a connection. Unsaved edits auto-save to local draft storage while typing. Use Save draft to queue changes for sync.

@@ -13,6 +13,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/005_school_statistics.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/006_academic_management.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/007_academic_intelligence.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/008_notifications.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -84,6 +85,13 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  assert.deepEqual((await db.query('select results,school_snapshot from public.approvals where school_id=$1 and term=1',[school])).rows,frozen.rows);
  await op(admin,{kind:'assign_subject_teachers',item:{id:sub,teacher_id:teacher,co_teacher_ids:[]}});
  await op(admin,{kind:'set_deadline',item:{sequence:3,closes_at:'2000-01-01T00:00:00Z'}});
+ await as(teacher,async()=>{
+  const result=await db.query<{id:string;title:string}>('select id,title from public.notifications where school_id=$1',[school]);
+  assert.ok(result.rows.some(row=>row.title==='Submission deadline closed'));
+  await db.query('select public.mark_notifications_read($1)',[school]);
+  assert.equal((await db.query('select id from public.notifications where school_id=$1 and read_at is null',[school])).rows.length,0);
+  await assert.rejects(()=>db.query('select public.notification_preferences($1,$2,null,false,false)',[school,admin]),/Access denied/);
+ });
  await assert.rejects(()=>op(teacher,{kind:'submit',subject_id:sub,sequence:3}),/deadline has passed/i);
  await assert.rejects(()=>op(teacher,{kind:'bulk_submit',sequence:3,subject_ids:[sub]}),/deadline has passed/i);
  await assert.rejects(()=>op(teacher,{kind:'set_deadline',item:{sequence:3,closes_at:null}}),/Administrator only/);

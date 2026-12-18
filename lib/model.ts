@@ -3,7 +3,7 @@ export type Section = 'English' | 'French';
 export interface School { id:string; name:string; address:string; year:string; logo_data?:string|null; remark_ranges?:RemarkRange[]; report_class_master_name?:string|null; }
 export interface ClassRoom { id:string; name:string; level:string; section:Section; class_master_id?:string|null; }
 export interface Student { id:string; class_id:string; code:string; name:string; dob:string; }
-export interface Member { user_id:string; name:string; email:string; role:Role; }
+export interface Member { user_id:string; name:string; email:string; role:Role; whatsapp_number?:string|null;whatsapp_opt_in?:boolean;email_notifications?:boolean; }
 export interface Subject { id:string; class_id:string; name:string; coefficient:number; teacher_id:string; }
 export interface Mark { id?:string; student_id:string; subject_id:string; sequence:number; value:number|null; status:'mark'|'absent'|'exempt'; revision:number; }
 export interface Submission { subject_id:string; sequence:number; status:'submitted'|'returned'; note:string; }

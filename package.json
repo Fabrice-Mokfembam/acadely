@@ -12,7 +12,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "grant:platform-owner": "node --env-file=.env.local scripts/grant-platform-owner.mjs"
+    "grant:platform-owner": "node --env-file=.env.local scripts/grant-platform-owner.mjs",
+    "notifications:dispatch": "node --env-file=.env.local scripts/dispatch-notifications.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.117.2",
