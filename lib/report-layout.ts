@@ -1,8 +1,9 @@
-import {appreciation, rank, type ClassRoom, type Result, type School} from './model.ts';
+import {appreciation, rank, type ClassRoom, type Result, type School, type ReportTemplate} from './model.ts';
 
 export const reportPage = {width: 595.28, height: 841.89};
 export type ReportOptions = {
   withPhoto?: boolean;
+  template?: ReportTemplate;
   photos?: Readonly<Record<string, string>>;
   classResults?: readonly Result[];
   classMasterName?: string;
@@ -38,25 +39,30 @@ export function reportLayout(result: Result, school: School, room: ClassRoom, te
   text(school.name.toUpperCase(), left + 50, 97, width - 100, 14, true, 'center');
   text(school.address, left + 50, 111, width - 100, 8.5, false, 'center');
   cell(`${title} - ${school.year}`, left + 60, 121, width - 120, 21, 10, true);
-  if (draft) text(t('DRAFT - NOT APPROVED', 'BROUILLON - NON VALIDÉ'), left, 154, width, 8, true, 'center');
 
-  const identityTop = 162;
-  const classX = right - (options.withPhoto ? 178 : 134);
+  const compact = options.template==='compact';
+  const withPhoto=options.withPhoto??options.template==='photo';
+  const contact=[school.report_email,school.report_phone].filter(Boolean).join('    ·    ');
+  if(contact)text(contact,left,152,width,8,false,'center');
+  if(draft)text(t('DRAFT - NOT APPROVED', 'BROUILLON - NON VALIDÉ'),left,contact?162:154,width,8,true,'center');
+  const identityTop = contact ? 169 : 162;
+  const classX = right - (withPhoto ? 178 : 134);
   const identityWidth = classX - left - 10;
   text(`${t('Admission No.', 'Matricule')}: ${result.student.code}`, left, identityTop + 10, identityWidth, 9);
   text(`${t('Name', 'Nom')}: ${result.student.name.toUpperCase()}`, left, identityTop + 25, identityWidth, 10.5, true);
   text(`${t('Born on', 'Né(e) le')}: ${result.student.dob || '-'}`, left, identityTop + 40, identityWidth, 9);
   cell(`${t('Class', 'Classe')}: ${room.name}`, classX, identityTop, 118, 19, 8.5, true);
   cell(`${t('No. on Roll', 'Effectif')}: ${result.size}`, classX, identityTop + 19, 118, 19, 8.5, true);
-  if (options.withPhoto) {
+  if (withPhoto) {
     const portrait = options.photos?.[result.student.id];
     box(right - 49, identityTop - 3, 49, 55);
     if (portrait) image(portrait, right - 48, identityTop - 2, 47, 53);
     else text(t('Student photo', 'Photo élève'), right - 47, identityTop + 27, 45, 7, false, 'center');
   }
 
-  const tableTop = options.withPhoto ? 242 : 230;
-  text(`${t('Class Master / Mistress', 'Professeur principal')}: ${options.classMasterName?.trim() || '-'}`, left, tableTop - 8, width, 9.5, true);
+  const tableTop = (withPhoto ? 242 : 230)+(contact?7:0);
+  text(`${t('Class Master / Mistress', 'Professeur principal')}: ${options.classMasterName?.trim() || '-'}`, left, tableTop - 8, school.report_principal?width*.63:width, 9.5, true);
+  if(school.report_principal)text(`${t('Principal','Chef d’établissement')}: ${school.report_principal}`,left+width*.65,tableTop-8,width*.35,8.5,false,'right');
   const columns = [left, left + 212, left + 247, left + 293, left + 339, left + 385, left + 431, left + 485, right];
   const grid = (label: string, col: number, span: number, y: number, height: number, size = 8, bold = false, align: 'left' | 'center' | 'right' = 'center') =>
     cell(label, columns[col], y, columns[col + span] - columns[col], height, size, bold, align);
@@ -68,7 +74,7 @@ export function reportLayout(result: Result, school: School, room: ClassRoom, te
   grid(t('REMARK', 'APPRÉCIATION'), 7, 1, tableTop, 29, 8, true);
   [2, 3, 4, 5].forEach(col => grid(col % 2 ? 'M × C' : t('Mks/20', 'Notes/20'), col, 1, tableTop + 14, 15, 7.5, true));
   const marksBottom = 586;
-  const rowHeight = Math.min(26, (marksBottom - tableTop - 29) / Math.max(1, result.rows.length));
+  const rowHeight = Math.min(compact?18:26, (marksBottom - tableTop - 29) / Math.max(1, result.rows.length));
   const rowSize = Math.min(9.5, rowHeight * .78);
   let y = tableTop + 29;
   for (const row of result.rows) {
@@ -84,7 +90,7 @@ export function reportLayout(result: Result, school: School, room: ClassRoom, te
     values.forEach((value, index) => grid(value, index + 1, 1, y, rowHeight, rowSize));
     y += rowHeight;
   }
-  const sectionGap = 12;
+  const sectionGap = compact?8:12;
   const weighted = (key: 'seq1' | 'seq2') => result.rows.reduce((sum, row) => sum + (row[key] ?? 0) * row.coefficient, 0);
   const outcome = result.average >= 10 ? t('PASSED', 'ADMIS') : t('BELOW PASS', 'INSUFFISANT');
   [t('TOTAL', 'TOTAL'), String(result.totalCoef), '', score(weighted('seq1')), '', score(weighted('seq2')), score(result.totalPoints), outcome]
@@ -95,8 +101,8 @@ export function reportLayout(result: Result, school: School, room: ClassRoom, te
 
   const gutter = 6;
   const sectionWidth = (width - gutter * 3) / 4;
-  const headingHeight = 17;
-  const resultRowHeight = 17;
+  const headingHeight = compact?15:17;
+  const resultRowHeight = compact?15:17;
   const summaryBodyHeight = resultRowHeight * 4;
   const disciplineRowHeight = summaryBodyHeight / 3;
   cell(t('Discipline / Conduct', 'Discipline / Conduite'), left, y, sectionWidth, headingHeight, 9, true);

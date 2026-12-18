@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {resolveObjectURL} from 'node:buffer';
 import {PDFDocument} from 'pdf-lib';
-import {downloadReports} from '../lib/pdf.ts';
+import {downloadReports,downloadReportBatches} from '../lib/pdf.ts';
 import {demoData} from '../lib/demo.ts';
 import {calculate} from '../lib/model.ts';
 import {reportLayout,reportPage} from '../lib/report-layout.ts';
@@ -33,3 +33,17 @@ test('report highlights the term average and puts the class master above the mar
  assert.ok(labels.every(item=>!/^Sequence \d+ =|^Principal:|^Parent \/ Guardian$|^Class teacher:/.test(item.value)));
 });
 test('English and French batch PDFs create valid A4 pages for every student',async()=>{const s=demoData(),room=s.classes[1],results=calculate(s,room.id,1);let blob:import('node:buffer').Blob|undefined;const oldDoc=globalThis.document;Object.assign(globalThis,{document:{createElement:()=>({href:'',download:'',click(){blob=resolveObjectURL(this.href)}})}});try{for(const french of [false,true]){await downloadReports(results,s.school,room,1,french);assert.ok(blob);const doc=await PDFDocument.load(await blob.arrayBuffer());assert.equal(doc.getPageCount(),results.length);assert.ok(Math.abs(doc.getPage(0).getWidth()-595.28)<.01);assert.ok(Math.abs(doc.getPage(0).getHeight()-841.89)<.01);}}finally{Object.assign(globalThis,{document:oldDoc})}});
+test('school-wide PDF mixes class languages and compact layouts with one page per student',async()=>{
+ const s=demoData(),school={...s.school,report_email:'school@example.com',report_phone:'+237600000000',report_principal:'Principal'};
+ const batches=s.classes.slice(1).map(room=>({school,room,results:calculate(s,room.id,1),term:1,french:room.section==='French',options:{template:'compact' as const}}));
+ let blob:import('node:buffer').Blob|undefined;
+ const oldDoc=globalThis.document;
+ Object.assign(globalThis,{document:{createElement:()=>({href:'',download:'',click(){blob=resolveObjectURL(this.href)}})}});
+ try{
+  await downloadReportBatches(batches,'all-classes.pdf');
+  assert.ok(blob);
+  const doc=await PDFDocument.load(await blob.arrayBuffer());
+  assert.equal(doc.getPageCount(),batches.reduce((sum,batch)=>sum+batch.results.length,0));
+  for(const page of doc.getPages()){assert.ok(Math.abs(page.getWidth()-595.28)<.01);assert.ok(Math.abs(page.getHeight()-841.89)<.01)}
+ }finally{Object.assign(globalThis,{document:oldDoc})}
+});

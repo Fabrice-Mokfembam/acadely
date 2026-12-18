@@ -15,6 +15,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/007_academic_intelligence.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/008_notifications.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/009_teacher_accounts.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/010_report_settings.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -23,6 +24,11 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  const op=async(uid:string,operation:Record<string,unknown>,sid=school)=>as(uid,()=>db.query('select public.apply_operation($1,$2::jsonb)',[sid,JSON.stringify({...operation,operation_id:operation.operation_id||crypto.randomUUID()})]));
  await op(admin,{kind:'class',item:{id:cid,name:'Form 1A',level:'Form 1',section:'English'}});
  await op(admin,{kind:'student',item:{id:st,class_id:cid,code:'ST1',name:'John',dob:''}});
+ await as(admin,()=>db.query('select public.save_report_settings($1,$2,$3,$4,$5)',[school,'photo','school@example.com','+237600000000','Principal']));
+ await as(admin,()=>db.query('select public.save_student_report_photo($1,$2,$3)',[school,st,'data:image/jpeg;base64,YQ==']));
+ await as(admin,async()=>{const result=await db.query<{photos:Record<string,string>}>('select public.report_photos($1,$2::uuid[]) photos',[school,[st]]);assert.equal(result.rows[0].photos[st],'data:image/jpeg;base64,YQ==')});
+ await assert.rejects(()=>as(teacher,()=>db.query('select public.report_photos($1,$2::uuid[])',[school,[st]])),/administrator only/i);
+ await assert.rejects(()=>as(outsider,()=>db.query('select public.save_student_report_photo($1,$2,$3)',[school,st,null])),/administrator only/i);
  await op(admin,{kind:'subject',item:{id:sub,class_id:cid,name:'Mathematics',coefficient:4,teacher_id:teacher}});
  await op(admin,{kind:'subject',item:{id:sub2,class_id:cid,name:'English',coefficient:3,teacher_id:admin}});
  await assert.rejects(()=>op(outsider,{kind:'school',school:{name:'Hacked',address:'',year:'2026/2027'}}),/access denied/i);

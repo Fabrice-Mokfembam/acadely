@@ -3,13 +3,14 @@ import type {Result, School, ClassRoom} from './model.ts';
 import {saveBlob} from './excel.ts';
 import {reportLayout, reportPage, type ReportOptions} from './report-layout.ts';
 
-export async function downloadReports(results: Result[], school: School, room: ClassRoom, term: number, french: boolean, draft = false, options: ReportOptions = {}) {
+export type ReportBatch={results:Result[];school:School;room:ClassRoom;term:number;french:boolean;draft?:boolean;options?:ReportOptions};
+export async function downloadReportBatches(batches:ReportBatch[],filename:string) {
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const ink = rgb(.09, .09, .09);
   const images = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>();
-  for (const result of results) {
+  for(const {results,school,room,term,french,draft=false,options={}} of batches)for (const result of results) {
     const page = doc.addPage([reportPage.width, reportPage.height]);
     for (const item of reportLayout(result, school, room, term, french, draft, {...options, classResults: options.classResults ?? results})) {
       if (item.kind === 'box') {
@@ -36,5 +37,8 @@ export async function downloadReports(results: Result[], school: School, room: C
       }
     }
   }
-  saveBlob(new Blob([await doc.save() as Uint8Array<ArrayBuffer>], {type: 'application/pdf'}), `${room.name}-Term-${term}-${french ? 'FR' : 'EN'}${options.withPhoto ? '-Photo' : ''}${draft ? '-DRAFT' : ''}.pdf`);
+  saveBlob(new Blob([await doc.save() as Uint8Array<ArrayBuffer>], {type: 'application/pdf'}), filename);
+}
+export async function downloadReports(results: Result[], school: School, room: ClassRoom, term: number, french: boolean, draft = false, options: ReportOptions = {}) {
+ await downloadReportBatches([{results,school,room,term,french,draft,options}],`${room.name}-Term-${term}-${french?'FR':'EN'}${options.withPhoto?'-Photo':''}${draft?'-DRAFT':''}.pdf`);
 }
