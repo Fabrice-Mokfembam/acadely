@@ -22,6 +22,9 @@ a[href],.button,.landing-nav button{cursor:pointer}
 .sidebar .workspace-label{margin-top:28px;margin-bottom:11px;flex-shrink:0;}
 .sidebar nav{gap:3px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#ddd8ef transparent;}
 .sidebar nav button{flex-shrink:0;padding:10px 12px;min-height:39px;}
+.sidebar nav button>svg{flex-shrink:0;}
+.sidebar nav button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+.sidebar nav button>small{flex-shrink:0;white-space:nowrap;font-size:9px;padding:2px 4px;}
 .sidebar nav button.active:before{left:0;height:18px;}
 .sidebar-bottom{flex-shrink:0;padding-top:15px;margin-top:12px;}
 @media(max-height:740px){.sidebar{padding-top:16px;padding-bottom:13px}.sidebar .workspace-label{margin-top:20px;margin-bottom:8px}.sidebar nav{gap:2px}.sidebar nav button{padding:8px 10px;min-height:35px}.sidebar-bottom{padding-top:11px;margin-top:8px}}
@@ -42,7 +45,11 @@ html:has(.landing-page){scroll-behavior:smooth;}
  .auth-layout .auth-back{margin-bottom:24px;}
  .auth-layout .auth-form p{margin:12px 0 20px;}
 }
-.sidebar>.brand .school-brand-name{min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.25;}
+.sidebar>.brand .school-brand-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:1.25;}
+.sidebar-bottom>div:not(.school-avatar){flex:1;min-width:0;}
+.sidebar-bottom strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sidebar-bottom small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sidebar-bottom .icon-button{flex-shrink:0;}
 .topbar>div:first-child{min-width:0;}
 .topbar .breadcrumb{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;}
 .topbar .breadcrumb .current-school{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0;}

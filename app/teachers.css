@@ -196,3 +196,6 @@
 .submission-overview-note{padding:14px 24px;}
 .submission-overview-teacher+.submission-overview-teacher{margin-top:4px;}
 @media(max-width:700px){.submission-overview-filters{grid-template-columns:1fr 1fr;padding:0 16px 16px}.submission-overview-filters .field:last-child{grid-column:1/-1}.submission-overview-metrics{padding:0 16px 16px;gap:6px}.submission-overview-metrics article{padding:10px;gap:8px}.submission-overview-metrics strong{font-size:19px}.submission-overview-metrics article>span{font-size:10px}.submission-overview-metrics small{font-size:9px}}
+.academic-setup-tabs{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;}
+.academic-setup-tabs button{white-space:nowrap;}
+@media(max-width:600px){.academic-setup-tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.academic-setup-tabs button{white-space:normal;padding:9px 6px}}

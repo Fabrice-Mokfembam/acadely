@@ -1,25 +1,32 @@
 import type {ClassRoom,School,Snapshot,Subject} from './model.ts';
 import {saveBlob} from './excel.ts';
 
-export type ClassListOptions={room:ClassRoom;subject?:Subject;sequences:number[];prefill:boolean;french:boolean};
+export type ClassListOptions={room:ClassRoom;rooms?:ClassRoom[];subject?:Subject;subjects?:Subject[];combined?:boolean;sequences:number[];prefill:boolean;french:boolean};
 export type ClassList={school:School;room:ClassRoom;subject:string;teacher:string;title:string;headers:string[];rows:(string|number)[][];french:boolean};
 
 export function createClassList(snapshot:Snapshot,options:ClassListOptions):ClassList{
  const {room,subject,sequences,prefill,french}=options;
  const t=(en:string,fr:string)=>french?fr:en;
- const teachers=subject?[subject.teacher_id,...(snapshot.co_teachers||[]).filter(co=>co.subject_id===subject.id).map(co=>co.user_id)]:[];
- const students=snapshot.students.filter(student=>student.class_id===room.id).sort((a,b)=>a.name.localeCompare(b.name)||a.code.localeCompare(b.code));
- const marks=new Map(snapshot.marks.filter(mark=>mark.subject_id===subject?.id).map(mark=>[`${mark.student_id}:${mark.sequence}`,mark]));
+ const rooms=options.rooms??[room];
+ const selectedSubjects=options.subjects??(subject?[subject]:[]);
+ const subjectIds=new Set(selectedSubjects.map(item=>item.id));
+ const roomIds=new Set(rooms.map(item=>item.id));
+ const teachers=selectedSubjects.flatMap(item=>[item.teacher_id,...(snapshot.co_teachers||[]).filter(co=>co.subject_id===item.id).map(co=>co.user_id)]);
+ const students=snapshot.students.filter(student=>roomIds.has(student.class_id)).sort((a,b)=>a.name.localeCompare(b.name)||a.code.localeCompare(b.code));
+ const subjectForClass=new Map(selectedSubjects.map(item=>[item.class_id,item.id]));
+ const marks=new Map(snapshot.marks.filter(mark=>subjectIds.has(mark.subject_id)).map(mark=>[`${mark.student_id}:${mark.subject_id}:${mark.sequence}`,mark]));
  const rows=students.map((student,index)=>[index+1,student.code,student.name,...sequences.map(sequence=>{
   if(!prefill||!subject)return '';
-  const mark=marks.get(`${student.id}:${sequence}`);
+  const mark=marks.get(`${student.id}:${subjectForClass.get(student.class_id)}:${sequence}`);
   if(!mark)return '';
   return mark.status==='absent'?t('ABS','ABS'):mark.status==='exempt'?t('EX','DISP'):mark.value??'';
  })]);
- return {school:snapshot.school,room,subject:subject?.name||t('All-purpose roster','Liste générale'),teacher:[...new Set(teachers)].map(id=>snapshot.members.find(member=>member.user_id===id)?.name).filter(Boolean).join(', '),title:t('CLASS MARK SHEET','LISTE DE CLASSE – NOTES'),headers:[t('No.','N°'),t('Student ID','Matricule'),t('Student name','Nom et prénom'),...sequences.map(sequence=>sequence>6?`${t('Pre-eval.','Pré-éval.')} ${sequence-6} /20`:`${t('Seq.','Séq.')} ${sequence} /20`)],rows,french};
+ const types=[...new Set(rooms.map(item=>item.education_type||'General'))];
+ const displayRoom=options.combined?{...room,name:room.level,education_type:types.length===1?types[0]:undefined,specialization:rooms.length===1?room.specialization:undefined}:room;
+ return {school:snapshot.school,room:displayRoom,subject:subject?.name||t('All-purpose roster','Liste générale'),teacher:[...new Set(teachers)].map(id=>snapshot.members.find(member=>member.user_id===id)?.name).filter(Boolean).join(', '),title:t('CLASS MARK SHEET','LISTE DE CLASSE – NOTES'),headers:[t('No.','N°'),t('Student ID','Matricule'),t('Student name','Nom et prénom'),...sequences.map(sequence=>sequence>6?`${t('Pre-eval.','Pré-éval.')} ${sequence-6} /20`:`${t('Seq.','Séq.')} ${sequence} /20`)],rows,french};
 }
 
-const filename=(list:ClassList)=>`${list.room.name}-${list.subject}-class-list`.replace(/[<>:"/\\|?*]/g,'-');
+const filename=(list:ClassList)=>[list.room.name,list.room.section,list.room.education_type||'All programmes',list.room.specialization,list.subject,'class-list'].filter(Boolean).join('-').replace(/[<>:"/\\|?*]/g,'-');
 export async function createClassListWorkbook(list:ClassList){
  const {default:ExcelJS}=await import('exceljs');
  const workbook=new ExcelJS.Workbook(),sheet=workbook.addWorksheet('Class list');
