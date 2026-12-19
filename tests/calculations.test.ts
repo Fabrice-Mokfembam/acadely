@@ -8,3 +8,14 @@ test('exemption must cover both sequences',()=>{const s=fixture();s.marks[0].sta
 test('ties use competition ranking',()=>{assert.equal(rank([18,16,16,12],16),2);assert.equal(rank([18,16,16,12],12),4);});
 test('invalid marks are rejected while zero is valid',()=>{assert.equal(validateMark(0),0);for(const v of [-1,21,NaN,Infinity,'12',null])assert.throws(()=>validateMark(v));});
 test('annual results require prior approved terms',()=>{const s=fixture();s.marks=s.marks.map(m=>({...m,sequence:m.sequence+4}));assert.throws(()=>calculate(s,'c',3),/Approve terms/);});
+test('pre-evaluations contribute half of each sequence and support a standalone sequence report',()=>{
+ const s=fixture();s.school.assessment_structure='pre_evaluation';
+ s.marks.push(...s.marks.map(mark=>({...mark,sequence:mark.sequence+6,value:10})));
+ const result=calculate(s,'c',1)[0];
+ assert.equal(result.rows[0].seq1,11);assert.equal(result.rows[0].seq2,13);
+ assert.equal(result.rows[0].rawSeq1,12);assert.equal(result.rows[0].pre1,10);
+ assert.equal(result.average,82.5/7);
+ s.marks=s.marks.filter(mark=>mark.sequence===1||mark.sequence===7);
+ assert.equal(calculate(s,'c',1,1)[0].average,80/7);
+ assert.throws(()=>calculate(s,'c',1),/Missing/);
+});

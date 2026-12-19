@@ -1,4 +1,5 @@
 import {ArrowRight, BookOpen} from 'lucide-react';
+import {assessmentLabel} from '../lib/model';
 import type {ClassRoom, Snapshot, Subject} from '../lib/model';
 
 export default function TeacherAssignments({classes, subjects, submissions, term, sequence, french, onOpen}: {
@@ -19,7 +20,7 @@ export default function TeacherAssignments({classes, subjects, submissions, term
       <div className="section-heading">
         <div>
           <h2>{t('My assignments', 'Mes affectations')}</h2>
-          <p>{t('Term', 'Trimestre')} {term} · {t('Sequence', 'Séquence')} {sequence}</p>
+          <p>{t('Term', 'Trimestre')} {term} · {assessmentLabel(sequence,french)}</p>
         </div>
       </div>
       {assignments.length ? (

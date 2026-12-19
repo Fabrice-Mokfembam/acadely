@@ -1,16 +1,18 @@
+import {assessmentPeriods,assessmentLabel,type School} from '../lib/model';
 import type {ClassProgress, ClassRoom} from '../lib/model';
 
-export default function ClassProgressPanel({classes, progress, term, onEdit}: {
+export default function ClassProgressPanel({classes, progress, term, school, onEdit}: {
   classes: ClassRoom[];
   progress: ClassProgress[];
   term: number;
+  school?:School;
   onEdit?: (classId: string) => void;
 }) {
   if (!progress.length) return null;
-  const sequences = [term * 2 - 1, term * 2];
+  const sequences = assessmentPeriods(school,term);
   return (
     <section className="panel">
-      <div className="section-heading"><div><h2>Class submission progress</h2><p>Term {term} · both sequences</p></div></div>
+      <div className="section-heading"><div><h2>Class submission progress</h2><p>Term {term} · assessment periods</p></div></div>
       {progress.map(entry => {
         const room = classes.find(item => item.id === entry.class_id);
         if (!room) return null;
@@ -26,7 +28,7 @@ export default function ClassProgressPanel({classes, progress, term, onEdit}: {
             </div>
             <div className="table-scroll">
               <table aria-label={`${room.name} submission progress`}>
-                <thead><tr><th scope="col">Subject</th><th scope="col">Teachers</th>{sequences.map(sequence=><th scope="col" key={sequence}>Sequence {sequence}</th>)}</tr></thead>
+                <thead><tr><th scope="col">Subject</th><th scope="col">Teachers</th>{sequences.map(sequence=><th scope="col" key={sequence}>{assessmentLabel(sequence)}</th>)}</tr></thead>
                 <tbody>
                   {entry.subjects.map(subject => (
                     <tr key={subject.id}><td><strong>{subject.name}</strong></td>

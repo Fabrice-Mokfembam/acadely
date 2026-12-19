@@ -29,7 +29,7 @@ export function alternativeReportLayout(result:Result,school:School,room:ClassRo
  if(theme.band){box(left,100,width,34,theme.ink,theme.ink,0);text(title.toUpperCase(),left+12,121,width-24,13,true,'left','#FFFFFF')}
  else{line(102);text(title.toUpperCase(),left,122,width,16,true,'center');line(132)}
  text(school.year,left,148,width,9,false,'right');
- if(draft||evaluation)text(t('DRAFT · FOR REVIEW','BROUILLON · POUR VÉRIFICATION'),left,148,width*.55,8,true,'left','#97572B');
+ if(draft)text(t('DRAFT · FOR REVIEW','BROUILLON · POUR VÉRIFICATION'),left,148,width*.55,8,true,'left','#97572B');
  text(result.student.name.toUpperCase(),left,170,width*.64,15,true);
  text(t('Student ID','Matricule')+'  '+result.student.code,left,185,width*.52,9);
  text(t('Date of birth','Date de naissance')+'  '+(result.student.dob||'—'),left,199,width*.52,9);
@@ -40,7 +40,7 @@ export function alternativeReportLayout(result:Result,school:School,room:ClassRo
  const average=individual?(index?result.seq2:result.seq1):result.average;
  const peerAverages=peers?.map(person=>individual?(index?person.seq2:person.seq1):person.average);
  const position=individual?(peerAverages?rank(peerAverages,average):undefined):result.position;
- const pre=(rowId:string,i:number)=>options.preEvaluations?.[result.student.id]?.[rowId]?.[i];
+ const pre=(rowId:string,i:number)=>{const row=result.rows.find(item=>item.subject_id===rowId);return (i?row?.pre2:row?.pre1)??options.preEvaluations?.[result.student.id]?.[rowId]?.[i]};
  const preAverage=(i:number)=>{
   const rows=result.rows.filter(row=>!row.exempt);
   if(!rows.length||rows.some(row=>pre(row.subject_id,i)==null))return undefined;
@@ -63,8 +63,8 @@ export function alternativeReportLayout(result:Result,school:School,room:ClassRo
  });
  text(t('Class Master / Mistress','Professeur principal')+'  '+(options.classMasterName||school.report_class_master_name||'—'),left,277,width*.65,9,true);
  text(school.report_principal||'',right-width*.32,277,width*.32,8,false,'right');
- const headers=individual?[t('Subject / Teacher','Matière / Enseignant'),'Coef.',t('Pre-eval. /20','Pré-éval. /20'),t('Seq. /20','Séq. /20'),t('Points','Points'),t('Remark','Appréciation')]:evaluation?[t('Subject / Teacher','Matière / Enseignant'),'Coef.',t('Pre ','Pré ')+sequence,t('Seq. ','Séq. ')+sequence,t('Pre ','Pré ')+(sequence+1),t('Seq. ','Séq. ')+(sequence+1),t('Term /20','Trim. /20'),t('Remark','Appréciation')]:[t('Subject / Teacher','Matière / Enseignant'),'Coef.',`Seq. ${sequence}`,`Seq. ${sequence+1}`,t('Average /20','Moy. /20'),t('Points','Points'),t('Remark','Appréciation')];
- const widths=individual?[208,38,70,60,60,99.28]:evaluation?[171,32,46,46,46,46,54,94.28]:[190,35,57,57,64,56,76.28];
+ const headers=individual?[t('Subject / Teacher','Matière / Enseignant'),'Coef.',t('Pre-eval. /20','Pré-éval. /20'),t('Seq. /20','Séq. /20'),t('Average /20','Moy. /20'),t('Points','Points'),t('Remark','Appréciation')]:evaluation?[t('Subject / Teacher','Matière / Enseignant'),'Coef.',t('Pre ','Pré ')+sequence,t('Seq. ','Séq. ')+sequence,t('Pre ','Pré ')+(sequence+1),t('Seq. ','Séq. ')+(sequence+1),t('Term /20','Trim. /20'),t('Remark','Appréciation')]:[t('Subject / Teacher','Matière / Enseignant'),'Coef.',`Seq. ${sequence}`,`Seq. ${sequence+1}`,t('Average /20','Moy. /20'),t('Points','Points'),t('Remark','Appréciation')];
+ const widths=individual?[172,35,65,55,65,60,83.28]:evaluation?[171,32,46,46,46,46,54,94.28]:[190,35,57,57,64,56,76.28];
  let x=left;const positions=widths.map(w=>{const start=x;x+=w;return start});
  const tableTop=288,headerHeight=24;
  box(left,tableTop,width,headerHeight,theme.band?theme.ink:theme.pale,theme.accent,theme.band?0:.6);
@@ -79,7 +79,8 @@ export function alternativeReportLayout(result:Result,school:School,room:ClassRo
   if(!theme.band)box(left,y+rowHeight-.4,width,.4,'#D2D5D9','#D2D5D9',0);
   const mark=individual?(index?row.seq2:row.seq1):row.average;
   const remark=row.exempt?t('Exempt','Dispensé'):mark==null?'—':appreciation(mark,french,school.remark_ranges);
-  const values=individual?[String(row.coefficient),score(pre(row.subject_id,index)),score(mark),score(mark==null?null:mark*row.coefficient),remark]:evaluation?[String(row.coefficient),score(pre(row.subject_id,0)),score(row.seq1),score(pre(row.subject_id,1)),score(row.seq2),score(row.average),remark]:[String(row.coefficient),score(row.seq1),score(row.seq2),score(row.average),score(row.exempt?null:row.points),remark];
+  const rawFirst=row.rawSeq1===undefined?row.seq1:row.rawSeq1,rawSecond=row.rawSeq2===undefined?row.seq2:row.rawSeq2;
+  const values=individual?[String(row.coefficient),score(pre(row.subject_id,index)),score(index?rawSecond:rawFirst),score(mark),score(mark==null?null:mark*row.coefficient),remark]:evaluation?[String(row.coefficient),score(pre(row.subject_id,0)),score(rawFirst),score(pre(row.subject_id,1)),score(rawSecond),score(row.average),remark]:[String(row.coefficient),score(row.seq1),score(row.seq2),score(row.average),score(row.exempt?null:row.points),remark];
   if(rowHeight>=18){text(row.name,left+5,y+rowHeight*.41,widths[0]-10,rowSize,true);text(row.teacher,left+5,y+rowHeight*.83,widths[0]-10,Math.min(7,rowSize*.8))}
   else{text(row.name,left+5,y+rowHeight*.65,widths[0]*.58-8,rowSize,true);text(row.teacher,left+widths[0]*.58,y+rowHeight*.65,widths[0]*.42-5,rowSize*.8)}
   values.forEach((value,col)=>text(value,positions[col+1]+3,y+rowHeight*.64,widths[col+1]-6,rowSize,col===values.length-2,'center'));

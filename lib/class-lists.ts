@@ -16,7 +16,7 @@ export function createClassList(snapshot:Snapshot,options:ClassListOptions):Clas
   if(!mark)return '';
   return mark.status==='absent'?t('ABS','ABS'):mark.status==='exempt'?t('EX','DISP'):mark.value??'';
  })]);
- return {school:snapshot.school,room,subject:subject?.name||t('All-purpose roster','Liste générale'),teacher:[...new Set(teachers)].map(id=>snapshot.members.find(member=>member.user_id===id)?.name).filter(Boolean).join(', '),title:t('CLASS MARK SHEET','LISTE DE CLASSE – NOTES'),headers:[t('No.','N°'),t('Student ID','Matricule'),t('Student name','Nom et prénom'),...sequences.map(sequence=>`${t('Seq.','Séq.')} ${sequence} /20`)],rows,french};
+ return {school:snapshot.school,room,subject:subject?.name||t('All-purpose roster','Liste générale'),teacher:[...new Set(teachers)].map(id=>snapshot.members.find(member=>member.user_id===id)?.name).filter(Boolean).join(', '),title:t('CLASS MARK SHEET','LISTE DE CLASSE – NOTES'),headers:[t('No.','N°'),t('Student ID','Matricule'),t('Student name','Nom et prénom'),...sequences.map(sequence=>sequence>6?`${t('Pre-eval.','Pré-éval.')} ${sequence-6} /20`:`${t('Seq.','Séq.')} ${sequence} /20`)],rows,french};
 }
 
 const filename=(list:ClassList)=>`${list.room.name}-${list.subject}-class-list`.replace(/[<>:"/\\|?*]/g,'-');

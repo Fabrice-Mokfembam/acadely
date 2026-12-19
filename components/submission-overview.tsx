@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import {ArrowRight,CheckCircle2,Clock,Search,RotateCcw} from 'lucide-react';
-import {teachesSubject,type Snapshot,type ClassRoom} from '../lib/model';
+import {assessmentLabel,teachesSubject,type Snapshot,type ClassRoom} from '../lib/model';
 import {classification} from '../lib/education';
 
 export default function SubmissionOverview({snapshot,classes,term,sequence,onOpen}:{snapshot:Snapshot;classes:ClassRoom[];term:number;sequence:number;onOpen:(classId:string,subjectId:string,sequence:number)=>void}){
@@ -19,7 +19,7 @@ export default function SubmissionOverview({snapshot,classes,term,sequence,onOpe
  const visible=rows.filter(row=>(status==='all'||(status==='pending'?row.state!=='submitted':row.state===status))&&[row.room.name,row.subject.name,...row.teachers.map(teacher=>teacher.name+' '+teacher.email),row.submittedBy?.name].join(' ').toLowerCase().includes(query.toLowerCase()));
  const progress=rows.length?Math.round(submitted/rows.length*100):0;
  return <section className="panel submission-overview">
-  <div className="section-heading"><div><h2>Submission overview</h2><p>Term {term} · Sequence {sequence} · {selectedClass?.name||'All classes'}</p></div></div>
+  <div className="section-heading"><div><h2>Submission overview</h2><p>Term {term} · {assessmentLabel(sequence)} · {selectedClass?.name||'All classes'}</p></div></div>
   <div className="submission-overview-filters">
    <label className="field"><span>Class</span><select aria-label="Class" value={selectedClass?.id||''} onChange={event=>setClassId(event.target.value)}><option value="">All classes</option>{classes.map(room=><option key={room.id} value={room.id}>{room.name} · {classification(room)}</option>)}</select></label>
    <label className="field"><span>Status</span><select aria-label="Status" value={status} onChange={event=>setStatus(event.target.value)}><option value="all">All statuses</option><option value="submitted">Submitted</option><option value="pending">All outstanding</option><option value="outstanding">Not submitted</option><option value="returned">Returned for correction</option></select></label>

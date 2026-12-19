@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {assessmentLabel,assessmentPeriods} from '../lib/model';
 import type {Operation,Snapshot} from '../lib/model';
 import type {AcademicData} from '../lib/academic-management';
 import {getSupabase} from '../lib/supabase';
@@ -32,12 +33,12 @@ export default function SubmissionDeadlines({snapshot,transact,busy,demo}:{
   <summary><strong>Submission deadlines</strong><small>Optional sequence closing dates for {snapshot.school.year}</small></summary>
   <div className="academic-form"><p className="form-hint">Set or clear closing dates. Administrators can still make authorized corrections.</p></div>
   {error&&<p className="form-hint" role="alert">{error}</p>}
-  {Array.from({length:6},(_,i)=>i+1).map(sequence=>{
+  {[1,2,3].flatMap(term=>assessmentPeriods(snapshot.school,term)).map(sequence=>{
    const existing=deadlines.find(item=>item.sequence===sequence)?.closes_at;
    const date=existing?new Date(existing):null;
    const local=date?new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16):'';
    return <form key={sequence+':'+local} className="academic-form" onSubmit={event=>{event.preventDefault();void save(sequence,String(new FormData(event.currentTarget).get('deadline')||''))}}>
-    <strong>Sequence {sequence}</strong><input aria-label={`Sequence ${sequence} deadline`} type="datetime-local" name="deadline" defaultValue={local}/>
+    <strong>{assessmentLabel(sequence)}</strong><input aria-label={`Sequence ${sequence} deadline`} type="datetime-local" name="deadline" defaultValue={local}/>
     <button className="button secondary" disabled={busy||working||demo||!ready}>Save</button>
     <button type="button" className="text-button" disabled={busy||working||demo||!ready} onClick={()=>void save(sequence,'')}>Clear</button>
    </form>

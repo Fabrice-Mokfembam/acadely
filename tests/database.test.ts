@@ -19,6 +19,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/011_platform_insights.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/012_education_specializations.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/013_report_templates.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/014_assessment_structure.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -169,5 +170,22 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  const provisioned=await db.query<{id:string}>("select public.platform_create_school($1,'New Admin','new@example.com','New Academy','Limbe','2026/2027',$2) id",[teacher,admin]);assert.ok(provisioned.rows[0].id);
  await as(admin,async()=>{const r=await db.query<{data:{operation:string;school_name:string}[]}>('select public.platform_activity(10) data');assert.equal(r.rows[0].data[0].operation,'platform_create_school');assert.equal(r.rows[0].data[0].school_name,'New Academy')});
  assert.notEqual(school,other);
+ const advancedClass=crypto.randomUUID(),advancedStudent=crypto.randomUUID(),advancedSubject=crypto.randomUUID();
+ await as(outsider,()=>db.query('select public.set_assessment_structure($1,$2)',[other,'pre_evaluation']));
+ await op(outsider,{kind:'class',item:{id:advancedClass,name:'Form 1',level:'Form 1',section:'English'}},other);
+ await op(outsider,{kind:'student',item:{id:advancedStudent,class_id:advancedClass,name:'Student',code:'A1',dob:''}},other);
+ await op(outsider,{kind:'subject',item:{id:advancedSubject,class_id:advancedClass,name:'Mathematics',coefficient:2,teacher_id:outsider}},other);
+ for(const [sequence,value] of [[1,16],[2,18],[7,12],[8,14]]){
+  await op(outsider,{kind:'save_marks',subject_id:advancedSubject,sequence,marks:[{student_id:advancedStudent,value,status:'mark',revision:0}]},other);
+  await op(outsider,{kind:'submit',subject_id:advancedSubject,sequence},other);
+ }
+ await op(outsider,{kind:'approve',class_id:advancedClass,term:1},other);
+ const advanced=await db.query<{results:{average:number;seq1:number;seq2:number;rows:{pre1:number;rawSeq1:number}[]}[]}>('select results from public.approvals where school_id=$1 and class_id=$2 and term=1',[other,advancedClass]);
+ assert.equal(advanced.rows[0].results[0].average,15);
+ assert.equal(advanced.rows[0].results[0].seq1,14);
+ assert.equal(advanced.rows[0].results[0].seq2,16);
+ assert.equal(advanced.rows[0].results[0].rows[0].pre1,12);
+ assert.equal(advanced.rows[0].results[0].rows[0].rawSeq1,16);
+ await assert.rejects(()=>op(outsider,{kind:'reopen_subject',subject_id:advancedSubject,sequence:7},other),/Results approved/i);
  }finally{await db.close();}
 });

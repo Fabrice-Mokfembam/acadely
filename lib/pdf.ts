@@ -41,5 +41,5 @@ export async function downloadReportBatches(batches:ReportBatch[],filename:strin
   saveBlob(new Blob([await doc.save() as Uint8Array<ArrayBuffer>], {type: 'application/pdf'}), filename);
 }
 export async function downloadReports(results: Result[], school: School, room: ClassRoom, term: number, french: boolean, draft = false, options: ReportOptions = {}) {
- await downloadReportBatches([{results,school,room,term,french,draft,options}],`${room.name}-Term-${term}-${options.period&&options.period!=='term'?options.period+'-Sequence-':''}${french?'FR':'EN'}${options.withPhoto?'-Photo':''}${draft||options.period&&options.period!=='term'?'-DRAFT':''}.pdf`);
+ await downloadReportBatches([{results,school,room,term,french,draft,options}],`${room.name}-Term-${term}-${options.period&&options.period!=='term'?options.period+'-Sequence-':''}${french?'FR':'EN'}${options.withPhoto?'-Photo':''}${draft?'-DRAFT':''}.pdf`);
 }

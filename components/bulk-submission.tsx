@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {assessmentLabel,assessmentTerm} from '../lib/model';
 import type {Snapshot,Subject,Operation} from '../lib/model';
 import {getSupabase} from '../lib/supabase';
 import type {AcademicData} from '../lib/academic-management';
@@ -22,10 +23,10 @@ export default function BulkSubmission({snapshot, subjects, sequence, busy, demo
  },[snapshot,sequence,demo]);
  const ready=subjects.filter(subject=>{
   const roster=snapshot.students.filter(student=>student.class_id===subject.class_id);
-  return roster.length>0&&!snapshot.submissions.some(item=>item.subject_id===subject.id&&item.sequence===sequence&&item.status==='submitted')&&!snapshot.approvals.some(item=>item.class_id===subject.class_id&&item.term===Math.ceil(sequence/2))&&roster.every(student=>snapshot.marks.some(mark=>mark.student_id===student.id&&mark.subject_id===subject.id&&mark.sequence===sequence));
+  return roster.length>0&&!snapshot.submissions.some(item=>item.subject_id===subject.id&&item.sequence===sequence&&item.status==='submitted')&&!snapshot.approvals.some(item=>item.class_id===subject.class_id&&item.term===assessmentTerm(sequence))&&roster.every(student=>snapshot.marks.some(mark=>mark.student_id===student.id&&mark.subject_id===subject.id&&mark.sequence===sequence));
  });
  const selected=selection.filter(id=>ready.some(subject=>subject.id===id));
- return <section className="panel"><div className="section-heading"><div><h2>Bulk submission</h2><p>Sequence {sequence} · Submit completed, saved assignments together.</p>{deadline&&<p>Deadline: {new Date(deadline).toLocaleString()}</p>}</div></div>
+ return <section className="panel"><div className="section-heading"><div><h2>Bulk submission</h2><p>{assessmentLabel(sequence)} · Submit completed, saved assignments together.</p>{deadline&&<p>Deadline: {new Date(deadline).toLocaleString()}</p>}</div></div>
  <div className="academic-form"><button type="button" className="button secondary" onClick={()=>setSelection(ready.map(subject=>subject.id))}>Select all ready</button><button type="button" className="button primary" disabled={busy||working||pending||demo||!selected.length||(snapshot.role!=='admin'&&!!deadline&&Date.parse(deadline)<=Date.now())} onClick={async()=>{if(!window.confirm(`Submit ${selected.length} assignments?`))return;setWorking(true);setError('');try{
   const key=cacheKey(snapshot.user_id,snapshot.school.id);
   if((await offline.drafts.bulkGet(selected.map(id=>`${key}:${id}:${sequence}`))).some(Boolean))throw Error('Save local drafts for the selected assignments before submitting.');
