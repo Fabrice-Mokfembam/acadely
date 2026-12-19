@@ -25,3 +25,26 @@ a[href],.button,.landing-nav button{cursor:pointer}
 .sidebar nav button.active:before{left:0;height:18px;}
 .sidebar-bottom{flex-shrink:0;padding-top:15px;margin-top:12px;}
 @media(max-height:740px){.sidebar{padding-top:16px;padding-bottom:13px}.sidebar .workspace-label{margin-top:20px;margin-bottom:8px}.sidebar nav{gap:2px}.sidebar nav button{padding:8px 10px;min-height:35px}.sidebar-bottom{padding-top:11px;margin-top:8px}}
+.landing-page{overflow:clip;}
+html:has(.landing-page){scroll-behavior:smooth;}
+.landing-nav{position:relative;z-index:2;}
+.landing-nav a,.landing-page .button,.landing-page .text-button,.landing-footer .brand{cursor:pointer;}
+.landing-nav nav a{padding:10px 0;}
+.landing-hero::before{pointer-events:none;}
+@media(max-width:950px){.landing-nav{height:auto;min-height:82px;flex-wrap:wrap;gap:8px;padding-top:14px;padding-bottom:14px}.landing-nav nav{display:flex;order:3;flex-basis:100%;justify-content:center;gap:26px}}
+@media(max-width:600px){.landing-nav{gap:6px;padding-inline:14px}.landing-nav>div{gap:4px}.landing-nav>div .landing-login{display:inline-flex;padding:8px 5px;font-size:11px}.landing-nav .brand{gap:6px;font-size:13px}.landing-nav .brand-mark{width:28px;height:28px}.landing-nav .button{padding:8px;font-size:10px}.landing-nav nav{gap:24px}}
+@media(prefers-reduced-motion:reduce){html:has(.landing-page){scroll-behavior:auto}}
+@media(max-width:767px){
+ .auth-layout{display:block;min-height:100dvh;}
+ .auth-layout .auth-intro{display:none;}
+ .auth-layout .auth-form{min-height:100dvh;padding:24px 22px;align-items:center;}
+ .auth-layout .auth-form>div{width:100%;max-width:380px;}
+ .auth-layout .auth-back{margin-bottom:24px;}
+ .auth-layout .auth-form p{margin:12px 0 20px;}
+}
+.sidebar>.brand .school-brand-name{min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.25;}
+.topbar>div:first-child{min-width:0;}
+.topbar .breadcrumb{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;}
+.topbar .breadcrumb .current-school{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.topbar .breadcrumb>b,.topbar .breadcrumb>span:not(.current-school){flex-shrink:0;}
+@media(max-width:600px){.topbar .breadcrumb{display:flex;gap:4px}.topbar .breadcrumb>b,.topbar .breadcrumb>span:not(.current-school){display:none}.topbar .breadcrumb .current-school{display:block;font-size:11px;}.topbar .top-actions{flex-shrink:0;}}
