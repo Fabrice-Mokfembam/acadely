@@ -30,10 +30,18 @@
   margin-top: 6px;
   max-width: 100%;
 }
+.academic-evaluation-tools{background:white;border:1px solid var(--line);border-radius:9px;padding:12px;margin-bottom:12px;}
+.academic-evaluation-tools summary{cursor:pointer;font-weight:600;font-size:13px;}
+.academic-evaluation-grid{display:grid;gap:6px;margin-top:10px;}
+.academic-evaluation-grid>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line);}
+.academic-evaluation-grid strong{flex:1;min-width:110px;font-size:12px;}
+.academic-evaluation-grid label{font-size:10px;color:var(--muted);}
+.academic-evaluation-grid input{display:block;width:100px;padding:6px;margin-top:4px;}
 @media print {
   .app-shell:has(.academic-preview) { display: block; min-height: 0; }
   .academic-preview { width: 100%; }
   .academic-preview .academic-photo-tools { display: none !important; }
+  .academic-evaluation-tools {display:none!important;}
   .academic-preview .preview-pages { display: block; width: 100%; }
   .academic-preview-page {
     width: 210mm;

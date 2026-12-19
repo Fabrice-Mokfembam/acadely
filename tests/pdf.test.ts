@@ -6,6 +6,19 @@ import {downloadReports,downloadReportBatches} from '../lib/pdf.ts';
 import {demoData} from '../lib/demo.ts';
 import {calculate} from '../lib/model.ts';
 import {reportLayout,reportPage} from '../lib/report-layout.ts';
+import type {ReportTemplate} from '../lib/model.ts';
+
+test('four new templates fit A4 and contain no student portraits',()=>{
+ const s=demoData(),room=s.classes[1],base=calculate(s,room.id,1)[0];
+ const result={...base,rows:Array.from({length:35},(_,i)=>({...base.rows[i%base.rows.length],subject_id:String(i)}))};
+ const templates:ReportTemplate[]=['modern','executive','evaluation','progress'];
+ for(const template of templates)for(const period of ['term','first','second'] as const){
+  const layout=reportLayout(result,s.school,room,2,false,false,{template,period,withPhoto:true,photos:{[result.student.id]:'data:image/png;base64,portrait'},preEvaluations:{[result.student.id]:{'0':[12.34,15.67]}}});
+  assert.ok(!layout.some(item=>item.kind==='image'));
+  for(const item of layout){assert.ok(item.x>=0&&item.x+item.width<=reportPage.width+.01);assert.ok(item.y>=0&&item.y+('height' in item?item.height:0)<=reportPage.height)}
+  if(template==='evaluation'||template==='progress')assert.ok(layout.some(item=>item.kind==='text'&&item.value===(period==='second'?'15.67':'12.34')));
+ }
+});
 
 test('dense academic reports fit a single A4 page in both formats',()=>{
  const snapshot=demoData(),room=snapshot.classes[1],base=calculate(snapshot,room.id,1)[0];

@@ -180,3 +180,7 @@
 .class-list-preview td:nth-child(n+4),.class-list-preview th:nth-child(n+4){text-align:center;}
 .class-list-preview td:nth-child(3){min-width:160px;}
 @media(max-width:800px){.class-list-filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 16px 16px;}}
+.class-classification-filters{display:flex;gap:10px;flex-wrap:wrap;padding:0 24px 16px;}
+.class-card-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;}
+.class-card-actions .text-button{display:inline-flex;align-items:center;gap:5px;}
+.class-directory-table td{overflow-wrap:anywhere;}

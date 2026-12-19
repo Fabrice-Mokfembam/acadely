@@ -17,6 +17,8 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/009_teacher_accounts.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/010_report_settings.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/011_platform_insights.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/012_education_specializations.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/013_report_templates.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -24,6 +26,12 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  const cid='00000000-0000-4000-8000-000000000010',st='00000000-0000-4000-8000-000000000020',sub='00000000-0000-4000-8000-000000000030',sub2='00000000-0000-4000-8000-000000000031';
  const op=async(uid:string,operation:Record<string,unknown>,sid=school)=>as(uid,()=>db.query('select public.apply_operation($1,$2::jsonb)',[sid,JSON.stringify({...operation,operation_id:operation.operation_id||crypto.randomUUID()})]));
  await op(admin,{kind:'class',item:{id:cid,name:'Form 1A',level:'Form 1',section:'English'}});
+ const classification=()=>db.query<{education_type:string;specialization:string}>('select education_type,specialization from public.classes where id=$1',[cid]);
+ assert.deepEqual((await classification()).rows[0],{education_type:'General',specialization:''});
+ await op(admin,{kind:'class_classification',item:{id:cid,education_type:'Technical',specialization:'Electricity (EE)'}});
+ assert.deepEqual((await classification()).rows[0],{education_type:'Technical',specialization:'Electricity (EE)'});
+ await assert.rejects(()=>op(teacher,{kind:'class_classification',item:{id:cid,education_type:'Commercial'}}),/Administrator only/);
+ await assert.rejects(()=>op(admin,{kind:'class_classification',item:{id:cid,education_type:'Invalid'}}),/Invalid education type/);
  await op(admin,{kind:'student',item:{id:st,class_id:cid,code:'ST1',name:'John',dob:''}});
  await as(admin,()=>db.query('select public.save_report_settings($1,$2,$3,$4,$5)',[school,'photo','school@example.com','+237600000000','Principal']));
  await as(admin,()=>db.query('select public.save_student_report_photo($1,$2,$3)',[school,st,'data:image/jpeg;base64,YQ==']));

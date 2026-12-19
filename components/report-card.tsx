@@ -22,11 +22,11 @@ export function ReportCard({result, school, room, term, french = false, draft = 
     <article className="academic-sheet" aria-label={`${result.student.name} report card`}>
       <svg ref={sheet} viewBox={`0 0 ${reportPage.width} ${reportPage.height}`} fontFamily="Helvetica, Arial, sans-serif" fill="#171717">
         {items.map((item, index) => {
-          if (item.kind === 'box') return <rect key={index} x={item.x} y={item.y} width={item.width} height={item.height} stroke="#171717" strokeWidth={.55} fill="none"/>;
+          if (item.kind === 'box') return <rect key={index} x={item.x} y={item.y} width={item.width} height={item.height} stroke={item.stroke||'#171717'} strokeWidth={item.strokeWidth??.55} fill={item.fill||'none'}/>;
           if (item.kind === 'image') return <image key={index} href={item.source} x={item.x} y={item.y} width={item.width} height={item.height}/>;
           const anchor = item.align === 'center' ? 'middle' : item.align === 'right' ? 'end' : 'start';
           const x = item.x + (item.align === 'center' ? item.width / 2 : item.align === 'right' ? item.width : 0);
-          return <text key={index} x={x} y={item.y} fontSize={item.size} fontWeight={item.bold ? 700 : 400} textAnchor={anchor} data-width={item.width} data-size={item.size}>{item.value}</text>;
+          return <text key={index} x={x} y={item.y} fontSize={item.size} fontWeight={item.bold ? 700 : 400} fill={item.color||'#171717'} textAnchor={anchor} data-width={item.width} data-size={item.size}>{item.value}</text>;
         })}
       </svg>
     </article>

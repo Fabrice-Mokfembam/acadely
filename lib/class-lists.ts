@@ -25,7 +25,8 @@ export async function createClassListWorkbook(list:ClassList){
  const workbook=new ExcelJS.Workbook(),sheet=workbook.addWorksheet('Class list');
  const count=list.headers.length;
  sheet.columns=[{width:7},{width:19},{width:39},...list.headers.slice(3).map(()=>({width:15}))];
- const heading=[list.school.name,list.title,`${list.room.name} · ${list.school.year} · ${list.subject}`,`${list.french?'Enseignant':'Teacher'}: ${list.teacher||'—'}   |   ${list.french?'Effectif':'Students'}: ${list.rows.length}`];
+ const classification=[list.room.education_type,list.room.specialization].filter(Boolean).join(' · ');
+ const heading=[list.school.name,list.title,[list.room.name,list.school.year,list.subject,classification].filter(Boolean).join(' · '),`${list.french?'Enseignant':'Teacher'}: ${list.teacher||'—'}   |   ${list.french?'Effectif':'Students'}: ${list.rows.length}`];
  heading.forEach((value,index)=>{const row=sheet.addRow([value]);sheet.mergeCells(row.number,1,row.number,count);row.height=index===0?24:19;row.font={name:'Arial',bold:index<2,size:index===0?15:11};row.alignment={horizontal:'center',vertical:'middle'}});
  if(list.school.logo_data){try{const data=list.school.logo_data;const extension=data.startsWith('data:image/png')?'png':'jpeg';const id=workbook.addImage({base64:data,extension});sheet.addImage(id,{tl:{col:0,row:0},ext:{width:45,height:45}})}catch{}}
  const header=sheet.addRow(list.headers);header.height=24;header.font={name:'Arial',bold:true,color:{argb:'FFFFFFFF'},size:10};header.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF374151'}};header.alignment={horizontal:'center',vertical:'middle'};
@@ -64,7 +65,7 @@ export async function createClassListPdf(list:ClassList){
   if(logo){const fitted=logo.scaleToFit(48,48);page.drawImage(logo,{...fitted,x:margin,y:height-72})}
   text(list.school.name.toUpperCase(),margin+55,height-39,totalWidth-110,16,true,true);
   text(list.title,margin+55,height-59,totalWidth-110,12,true,true);
-  text(`${list.room.name} · ${list.school.year} · ${list.subject}`,margin,height-78,totalWidth,11,false,true);
+  text([list.room.name,list.school.year,list.subject,list.room.education_type,list.room.specialization].filter(Boolean).join(' · '),margin,height-78,totalWidth,11,false,true);
   text(`${list.french?'Enseignant':'Teacher'}: ${list.teacher||'—'}`,margin,height-98,totalWidth*.72,10);
   text(`${list.french?'Effectif':'Students'}: ${list.rows.length}`,width-margin-120,height-98,120,10,false,true);
   const body=[list.headers,...list.rows.slice(pageIndex*rowsPerPage,(pageIndex+1)*rowsPerPage)];

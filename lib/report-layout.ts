@@ -1,4 +1,5 @@
 import {appreciation, rank, type ClassRoom, type Result, type School, type ReportTemplate} from './model.ts';
+import {alternativeReportLayout} from './report-alternatives.ts';
 
 export const reportPage = {width: 595.28, height: 841.89};
 export type ReportOptions = {
@@ -7,13 +8,16 @@ export type ReportOptions = {
   photos?: Readonly<Record<string, string>>;
   classResults?: readonly Result[];
   classMasterName?: string;
+  period?: 'term'|'first'|'second';
+  preEvaluations?: Readonly<Record<string,Readonly<Record<string,readonly [number|null,number|null]>>>>;
 };
 export type ReportElement =
-  | {kind: 'text'; x: number; y: number; width: number; size: number; value: string; bold: boolean; align: 'left' | 'center' | 'right'}
-  | {kind: 'box'; x: number; y: number; width: number; height: number}
+  | {kind: 'text'; x: number; y: number; width: number; size: number; value: string; bold: boolean; align: 'left' | 'center' | 'right'; color?:string}
+  | {kind: 'box'; x: number; y: number; width: number; height: number; fill?:string; stroke?:string; strokeWidth?:number}
   | {kind: 'image'; x: number; y: number; width: number; height: number; source: string};
 
 export function reportLayout(result: Result, school: School, room: ClassRoom, term: number, french: boolean, draft: boolean, options: ReportOptions = {}) {
+  if(options.template&&['modern','executive','evaluation','progress'].includes(options.template))return alternativeReportLayout(result,school,room,term,french,draft,options);
   const elements: ReportElement[] = [];
   const t = (en: string, fr: string) => french ? fr : en;
   const score = (value: number | null | undefined) => value == null ? '-' : value.toFixed(2);

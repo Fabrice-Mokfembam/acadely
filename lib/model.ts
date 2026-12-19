@@ -1,8 +1,9 @@
 export type Role = 'admin' | 'teacher';
 export type Section = 'English' | 'French';
-export type ReportTemplate = 'classic'|'photo'|'compact';
+export type ReportTemplate = 'classic'|'photo'|'compact'|'modern'|'executive'|'evaluation'|'progress';
 export interface School { id:string; name:string; address:string; year:string; logo_data?:string|null; remark_ranges?:RemarkRange[]; report_class_master_name?:string|null; report_template?:ReportTemplate; report_email?:string; report_phone?:string; report_principal?:string; }
-export interface ClassRoom { id:string; name:string; level:string; section:Section; class_master_id?:string|null; }
+export type EducationType = 'General'|'Technical'|'Commercial';
+export interface ClassRoom { id:string; name:string; level:string; section:Section; education_type?:EducationType; specialization?:string; class_master_id?:string|null; }
 export interface Student { id:string; class_id:string; code:string; name:string; dob:string; }
 export interface Member { user_id:string; name:string; email:string; role:Role; whatsapp_number?:string|null;whatsapp_opt_in?:boolean;email_notifications?:boolean;active?:boolean; }
 export interface Subject { id:string; class_id:string; name:string; coefficient:number; teacher_id:string; }

@@ -40,6 +40,12 @@ export function demoOperation(s:Snapshot,op:Operation):Snapshot{const next=struc
  if(op.kind==='import_students')next.students.push(...op.items as Snapshot['students']);
  if(op.kind==='school')next.school={...next.school,...op.school as object};
  if(op.kind==='class')next.classes.push(op.item as Snapshot['classes'][number]);
+ if(op.kind==='class_classification'){
+  const item=op.item as Pick<Snapshot['classes'][number],'id'|'education_type'|'specialization'>;
+  const room=next.classes.find(room=>room.id===item.id);
+  if(!room)throw Error('Unknown class');
+  Object.assign(room,item);
+ }
  if(op.kind==='student')next.students.push(op.item as Snapshot['students'][number]);
  if(op.kind==='subject')next.subjects.push(op.item as Snapshot['subjects'][number]);
  if(op.kind==='assign_subject_teachers'||op.kind==='delete_subject'){
