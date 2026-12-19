@@ -49,7 +49,7 @@ export default function AcademicManagement({snapshot, transact, provision, busy,
     setTargets(next);
   }
   async function importRows(){
-    const teachers=new Map(snapshot.members.filter(member=>member.role==='teacher').map(member=>[member.email.toLowerCase(),member.user_id]));
+    const teachers=new Map(snapshot.members.filter(member=>member.role==='teacher'&&member.email).map(member=>[member.email.toLowerCase(),member.user_id]));
     const classes=new Map(snapshot.classes.map(room=>[room.name.toLowerCase()+'|'+room.section,room.id]));
     const operations:Operation[]=[];
     for(const [type,name,level,section] of rows){

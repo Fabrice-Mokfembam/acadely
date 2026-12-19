@@ -16,7 +16,7 @@ export default function TeacherDirectory({snapshot, search, onSearch,onManage,on
   const teachers = snapshot.members.filter(member => member.role === 'teacher');
   const query = search.trim().toLowerCase();
   const visibleTeachers = teachers
-    .filter(teacher => `${teacher.name} ${teacher.email}`.toLowerCase().includes(query))
+    .filter(teacher => `${teacher.name} ${[teacher.email,teacher.phone_number].filter(Boolean).join(' · ')} ${teacher.phone_number||''}`.toLowerCase().includes(query))
     .map(teacher => ({
       ...teacher,
       assignments: snapshot.subjects.filter(subject => teachesSubject(snapshot, subject, teacher.user_id)),
@@ -40,13 +40,13 @@ export default function TeacherDirectory({snapshot, search, onSearch,onManage,on
       {visibleTeachers.length === 0 ? (
         <div className="empty">
           <h3>{teachers.length ? 'No teachers found' : 'Build your teaching team'}</h3>
-          <p>{teachers.length ? 'Try another name or email address.' : 'Create teacher accounts, then assign their classes and subjects here.'}</p>
+          <p>{teachers.length ? 'Try another name, email address or phone number.' : 'Create teacher accounts, then assign their classes and subjects here.'}</p>
         </div>
       ) : view === 'cards' ? (
         <div className="teacher-grid">
           {visibleTeachers.map(teacher => (
             <article className="teacher-card" key={teacher.user_id}>
-              <h3>{teacher.name}</h3><p>{teacher.email}</p><span className="status"><i className={`status-dot ${teacher.active===false?'amber':'green'}`}/>{teacher.active===false?'Inactive':'Active'}</span>
+              <h3>{teacher.name}</h3><p>{[teacher.email,teacher.phone_number].filter(Boolean).join(' · ')}</p><span className="status"><i className={`status-dot ${teacher.active===false?'amber':'green'}`}/>{teacher.active===false?'Inactive':'Active'}</span>
               <div>{teacher.assignments.map(assignment => <span className="assignment-tag" key={assignment.id}>{assignmentLabel(assignment)}</span>)}</div>
               <div className="teacher-row-actions"><button className="button secondary" disabled={teacher.active===false} onClick={()=>onAssign(teacher)}><Pencil size={14}/>Assignments</button><button className="button secondary" onClick={()=>onManage(teacher)}>Manage account</button></div>
             </article>
@@ -59,7 +59,7 @@ export default function TeacherDirectory({snapshot, search, onSearch,onManage,on
             <tbody>
               {visibleTeachers.map(teacher => (
                 <tr key={teacher.user_id}>
-                  <td><strong>{teacher.name}</strong><small>{teacher.email}</small></td>
+                  <td><strong>{teacher.name}</strong><small>{[teacher.email,teacher.phone_number].filter(Boolean).join(' · ')}</small></td>
                   <td>{[...new Set(teacher.assignments.map(assignment=>classNames.get(assignment.class_id)))].filter(Boolean).join(', ')||'—'}</td>
                   <td>{teacher.assignments.length ? [...new Set(teacher.assignments.map(assignment=>assignment.name))].join(', ') : 'Unassigned'}</td>
                   <td><span className="status"><i className={`status-dot ${teacher.active===false?'amber':'green'}`}/>{teacher.active===false?'Inactive':'Active'}</span></td>

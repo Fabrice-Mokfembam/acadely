@@ -6,7 +6,7 @@ export interface School { id:string; name:string; address:string; year:string; l
 export type EducationType = 'General'|'Technical'|'Commercial';
 export interface ClassRoom { id:string; name:string; level:string; section:Section; education_type?:EducationType; specialization?:string; class_master_id?:string|null; }
 export interface Student { id:string; class_id:string; code:string; name:string; dob:string; }
-export interface Member { user_id:string; name:string; email:string; role:Role; whatsapp_number?:string|null;whatsapp_opt_in?:boolean;email_notifications?:boolean;active?:boolean; }
+export interface Member { user_id:string; name:string; email:string; role:Role; phone_number?:string|null; whatsapp_number?:string|null;whatsapp_opt_in?:boolean;email_notifications?:boolean;active?:boolean; }
 export interface Subject { id:string; class_id:string; name:string; coefficient:number; teacher_id:string; }
 export interface Mark { id?:string; student_id:string; subject_id:string; sequence:number; value:number|null; status:'mark'|'absent'|'exempt'; revision:number; }
 export interface Submission { subject_id:string; sequence:number; status:'submitted'|'returned'; note:string; submitted_by?:string|null; updated_at?:string; }
@@ -19,7 +19,7 @@ export interface ClassProgress {
  class_master_id:string|null;
  class_master_name:string|null;
  approved_terms:number[];
- subjects:{id:string;name:string;teachers:{name:string;email:string}[];submissions:Record<string,Submission['status']>}[];
+ subjects:{id:string;name:string;teachers:{user_id?:string;name:string;email:string;phone_number?:string|null}[];submissions:Record<string,Submission['status']>}[];
 }
 export interface Snapshot { school:School; role:Role; user_id:string; classes:ClassRoom[]; students:Student[]; subjects:Subject[]; members:Member[]; marks:Mark[]; submissions:Submission[]; remarks:Remark[]; approvals:Approval[]; co_teachers?:{subject_id:string;user_id:string}[]; class_progress?:ClassProgress[]; }
 

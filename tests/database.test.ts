@@ -20,6 +20,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/012_education_specializations.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/013_report_templates.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/014_assessment_structure.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/015_teacher_phone_accounts.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});

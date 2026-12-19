@@ -34,7 +34,7 @@ export function NotificationCenter({inbox,member,schoolId,demo,onOpen,onSaved}:{
   </section>
   {member&&<section className="panel"><div className="section-heading"><div><h2>Notification preferences</h2><p>Choose how Acadely contacts you.</p></div></div>
    <form className="notification-preferences" key={`${member.user_id}:${member.whatsapp_number}:${member.whatsapp_opt_in}:${member.email_notifications}`} onSubmit={event=>{event.preventDefault();const form=new FormData(event.currentTarget);void action(async()=>{const {error}=await getSupabase()!.rpc('notification_preferences',{p_school:schoolId,p_user:member.user_id,p_number:String(form.get('number')||''),p_whatsapp:form.has('whatsapp'),p_email:form.has('email')});if(error)throw error;await onSaved();setNotice('Preferences saved.')})}}>
-    <label><Mail size={16}/><input type="checkbox" name="email" defaultChecked={member.email_notifications!==false}/>Email notifications · {member.email}</label>
+    <label><Mail size={16}/><input type="checkbox" name="email" disabled={!member.email} defaultChecked={!!member.email&&member.email_notifications!==false}/>Email notifications · {member.email||'No email address'}</label>
     <label><MessageCircle size={16}/>WhatsApp number<input type="tel" name="number" placeholder="+2376XXXXXXXX" defaultValue={member.whatsapp_number||''} pattern="[+][1-9][0-9]{7,14}" title="International format, e.g. +237676178054"/></label>
     <label><input type="checkbox" name="whatsapp" defaultChecked={member.whatsapp_opt_in||false}/>I agree to receive academic notifications on WhatsApp.</label>
     <button className="button primary" disabled={working||demo}>Save preferences</button>{notice&&<p role="status">{notice}</p>}

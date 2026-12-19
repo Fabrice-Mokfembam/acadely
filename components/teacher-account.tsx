@@ -9,7 +9,7 @@ export default function TeacherAccount({teacher,schoolId,token,demo,onSaved}:{te
  const [password,setPassword]=useState(''),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[active,setActive]=useState(teacher.active!==false);
  async function action(work:()=>Promise<void>){setBusy(true);setError('');setNotice('');try{await work()}catch(e){setError(String((e as {message?:string})?.message||e))}finally{setBusy(false)}}
  return <div className="teacher-account">
-  <p className="dialog-copy"><strong>{teacher.name}</strong><br/>{teacher.email}</p>
+  <p className="dialog-copy"><strong>{teacher.name}</strong><br/>{[teacher.email,teacher.phone_number].filter(Boolean).join(' · ')}</p>
   <section><h3>Account access</h3><p>Deactivation blocks access to this school and retains marks and assignments. Replace or reassign subjects when needed.</p>
    <button className="button secondary" disabled={demo||busy} onClick={()=>{if(active&&!window.confirm(`Deactivate ${teacher.name}?`))return;void action(async()=>{
     const {error}=await getSupabase()!.rpc('set_teacher_active',{p_school:schoolId,p_user:teacher.user_id,p_active:!active});

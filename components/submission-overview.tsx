@@ -16,7 +16,7 @@ export default function SubmissionOverview({snapshot,classes,term,sequence,onOpe
  })).sort((a,b)=>a.room.name.localeCompare(b.room.name)||a.subject.name.localeCompare(b.subject.name));
  const submitted=rows.filter(row=>row.state==='submitted').length;
  const returned=rows.filter(row=>row.state==='returned').length;
- const visible=rows.filter(row=>(status==='all'||(status==='pending'?row.state!=='submitted':row.state===status))&&[row.room.name,row.subject.name,...row.teachers.map(teacher=>teacher.name+' '+teacher.email),row.submittedBy?.name].join(' ').toLowerCase().includes(query.toLowerCase()));
+ const visible=rows.filter(row=>(status==='all'||(status==='pending'?row.state!=='submitted':row.state===status))&&[row.room.name,row.subject.name,...row.teachers.map(teacher=>teacher.name+' '+teacher.email+' '+(teacher.phone_number||'')),row.submittedBy?.name].join(' ').toLowerCase().includes(query.toLowerCase()));
  const progress=rows.length?Math.round(submitted/rows.length*100):0;
  return <section className="panel submission-overview">
   <div className="section-heading"><div><h2>Submission overview</h2><p>Term {term} · {assessmentLabel(sequence)} · {selectedClass?.name||'All classes'}</p></div></div>
