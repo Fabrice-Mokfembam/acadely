@@ -8,7 +8,7 @@ export interface Student { id:string; class_id:string; code:string; name:string;
 export interface Member { user_id:string; name:string; email:string; role:Role; whatsapp_number?:string|null;whatsapp_opt_in?:boolean;email_notifications?:boolean;active?:boolean; }
 export interface Subject { id:string; class_id:string; name:string; coefficient:number; teacher_id:string; }
 export interface Mark { id?:string; student_id:string; subject_id:string; sequence:number; value:number|null; status:'mark'|'absent'|'exempt'; revision:number; }
-export interface Submission { subject_id:string; sequence:number; status:'submitted'|'returned'; note:string; }
+export interface Submission { subject_id:string; sequence:number; status:'submitted'|'returned'; note:string; submitted_by?:string|null; updated_at?:string; }
 export interface Remark { student_id:string; term:number; teacher:string; principal:string; absences:number; lateness:number; conduct:string; promotion:string; }
 export interface ResultRow { subject_id:string; name:string; teacher:string; coefficient:number; seq1:number|null; seq2:number|null; average:number|null; points:number; exempt:boolean; position?:number; }
 export interface Result { student:Student; rows:ResultRow[]; average:number; seq1:number; seq2:number; totalPoints:number; totalCoef:number; position:number; size:number; remark:Remark; termAverages?:number[]; annualAverage?:number; annualPosition?:number; }
