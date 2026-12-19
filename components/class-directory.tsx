@@ -58,8 +58,8 @@ export default function ClassDirectory({snapshot, classes, selectedId, onSelect,
             <tbody>
               {rows.map(room => (
                 <tr key={room.id} className={selectedId === room.id ? 'selected' : undefined}>
-                  <td><button type="button" className="text-button" aria-pressed={selectedId === room.id} onClick={() => onSelect(room.id)}>{room.name}<ArrowRight size={14}/></button></td>
-                  <td>{room.level}</td><td>{room.section}</td><td>{room.education_type||'General'}</td><td>{room.specialization||'—'}</td><td>{room.studentCount}</td><td>{room.subjectCount}</td><td><button className="text-button" onClick={()=>onEdit(room)}><Pencil size={14}/> Edit</button></td>
+                  <td><button type="button" className="text-button class-directory-name" title={room.name} aria-pressed={selectedId === room.id} onClick={() => onSelect(room.id)}><span>{room.name}</span><ArrowRight size={14}/></button></td>
+                  <td title={room.level}>{room.level}</td><td>{room.section}</td><td>{room.education_type||'General'}</td><td title={room.specialization||undefined}>{room.specialization||'—'}</td><td>{room.studentCount}</td><td>{room.subjectCount}</td><td><button className="text-button" onClick={()=>onEdit(room)}><Pencil size={14}/> Edit</button></td>
                 </tr>
               ))}
             </tbody>

@@ -183,7 +183,17 @@
 .class-classification-filters{display:flex;gap:10px;flex-wrap:wrap;padding:0 24px 16px;}
 .class-card-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;}
 .class-card-actions .text-button{display:inline-flex;align-items:center;gap:5px;}
-.class-directory-table td{overflow-wrap:anywhere;}
+.class-directory-table{width:100%;table-layout:fixed;min-width:720px;}
+.class-directory-table th,.class-directory-table td{padding:12px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.class-directory-table th:first-child{width:19%;}
+.class-directory-table th:nth-child(2){width:12%;}
+.class-directory-table th:nth-child(3){width:10%;}
+.class-directory-table th:nth-child(4){width:15%;}
+.class-directory-table th:nth-child(5){width:20%;}
+.class-directory-table th:nth-child(6),.class-directory-table th:nth-child(7),.class-directory-table th:nth-child(8){width:8%;}
+.class-directory-name{display:flex;width:100%;min-width:0;gap:5px;}
+.class-directory-name span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.class-directory-name svg{flex-shrink:0;}
 .submission-overview-filters{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:12px;padding:0 24px 18px;align-items:end;}
 .submission-overview-filters .field{margin:0;min-width:0;}
 .submission-overview-filters .search-box{width:100%;min-height:40px;}
