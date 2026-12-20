@@ -21,7 +21,7 @@ export interface ClassProgress {
  approved_terms:number[];
  subjects:{id:string;name:string;teachers:{user_id?:string;name:string;email:string;phone_number?:string|null}[];submissions:Record<string,Submission['status']>}[];
 }
-export interface Snapshot { school:School; role:Role; user_id:string; classes:ClassRoom[]; students:Student[]; subjects:Subject[]; members:Member[]; marks:Mark[]; submissions:Submission[]; remarks:Remark[]; approvals:Approval[]; co_teachers?:{subject_id:string;user_id:string}[]; class_progress?:ClassProgress[]; }
+export interface Snapshot { school:School; role:Role; user_id:string; classes:ClassRoom[]; students:Student[]; subjects:Subject[]; members:Member[]; marks:Mark[]; submissions:Submission[]; remarks:Remark[]; approvals:Approval[]; co_teachers?:{subject_id:string;user_id:string}[]; class_progress?:ClassProgress[]; approved_classes?:{class_id:string;term:number}[]; approval_locks?:{subject_id:string;sequence:number}[]; }
 
 export function teachesSubject(snapshot:Snapshot, subject:Subject, userId:string) {
  return subject.teacher_id===userId || !!snapshot.co_teachers?.some(assignment=>assignment.subject_id===subject.id&&assignment.user_id===userId);
@@ -39,6 +39,12 @@ export function rank(values:number[],value:number){return 1+values.filter(v=>v>v
 export const assessmentTerm=(sequence:number)=>Math.ceil((sequence>6?sequence-6:sequence)/2);
 export const assessmentLabel=(sequence:number,french=false)=>sequence>6?`${french?'Pré-évaluation':'Pre-evaluation'} ${sequence-6}`:`${french?'Séquence':'Sequence'} ${sequence}`;
 export const assessmentPeriods=(school:School|undefined,term:number)=>school?.assessment_structure==='pre_evaluation'?[term*2+5,term*2-1,term*2+6,term*2]:[term*2-1,term*2];
+export function classHasSavedMarks(snapshot:Snapshot,classId:string,term:number){
+ const subjects=new Set(snapshot.subjects.filter(subject=>subject.class_id===classId).map(subject=>subject.id));
+ const students=new Set(snapshot.students.filter(student=>student.class_id===classId).map(student=>student.id));
+ const periods=assessmentPeriods(snapshot.school,term);
+ return snapshot.marks.some(mark=>subjects.has(mark.subject_id)&&students.has(mark.student_id)&&periods.includes(mark.sequence)&&mark.status!=='exempt');
+}
 export function mean(values:(number|null|undefined)[]):number|null {
  const scores=values.filter((value):value is number=>value!=null);
  return scores.length?scores.reduce((sum,value)=>sum+value,0)/scores.length:null;

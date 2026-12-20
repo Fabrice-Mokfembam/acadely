@@ -48,15 +48,15 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
     {admin && <section aria-label="School statistics" className="metric-row">
       <div><span>School pass rate</span><strong>{rate(summary.passed, summary.assessed)}</strong><small>{summary.passed} passed · {summary.assessed - summary.passed} failed</small></div>
       <div><span>School average /20</span><strong>{score(summary.assessed ? summary.score_sum / summary.assessed : null)}</strong><small>Weighted by number of assessed students</small></div>
-      <div><span>Approved results coverage</span><strong>{summary.assessed}<em> / {enrolled}</em></strong><small>{enrolled - summary.assessed} students awaiting approved results</small></div>
+      <div><span>Saved results coverage</span><strong>{summary.assessed}<em> / {enrolled}</em></strong><small>{enrolled - summary.assessed} students without marks</small></div>
     </section>}
     {(admin || classes.length > 0) && <section className="panel">
-      <div className="section-heading"><div><h2>{admin ? 'Class results' : 'Classes I supervise'}</h2><p>Class averages and pass rates use approved term results.</p></div></div>
+      <div className="section-heading"><div><h2>{admin ? 'Class results' : 'Classes I supervise'}</h2><p>Class averages and pass rates use currently saved term marks.</p></div></div>
       <StatsTable label="Class" rows={classes.map(room => ({id: room.id, name: room.name, detail: room.section, enrolled: room.enrolled, stats: room}))}/>
     </section>}
     <section className="panel">
       <div className="section-heading">
-        <div><h2>Subject results</h2><p>Sequence figures use submitted marks. Term figures require both sequences.</p></div>
+        <div><h2>Subject results</h2><p>Sequence and term figures use currently saved marks.</p></div>
         <div className="inline-controls">
           <select aria-label="Subject statistics period" value={period} onChange={event => setPeriod(event.target.value as Period)}>
             <option value="term">Full term</option><option value="first">Sequence {term * 2 - 1}</option><option value="second">Sequence {term * 2}</option>

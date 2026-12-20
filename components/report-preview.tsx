@@ -71,7 +71,7 @@ export default function ReportPreview({results, classResults, school, room, room
   return (
     <div className="preview-overlay academic-preview">
       <header className="preview-toolbar">
-        <div><button className="icon-button" aria-label="Close preview" onClick={onClose}><ChevronLeft size={20}/></button><strong>{room.name} · {results.length} report{results.length === 1 ? '' : 's'}</strong><span className="pill">{reportDraft ? 'Draft' : initialPeriod!=='term'?'Submitted':'Approved'}</span></div>
+        <div><button className="icon-button" aria-label="Close preview" onClick={onClose}><ChevronLeft size={20}/></button><strong>{room.name} · {results.length} report{results.length === 1 ? '' : 's'}</strong><span className="pill">{reportDraft ? 'Draft' : 'Approved'}</span></div>
         <div>
           <select aria-label="Report card format" value={template} onChange={event => {const next=event.target.value as ReportTemplate;setTemplate(next);if(initialPeriod==='term')setPeriod(next==='progress'?'first':'term')}}>
             {reportTemplates.filter(item=>initialPeriod==='term'||isEvaluationTemplate(item.id)).map(item=><option key={item.id} value={item.id}>{item.label}</option>)}

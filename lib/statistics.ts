@@ -1,4 +1,4 @@
-import {teachesSubject, type Snapshot} from './model.ts';
+import {calculate,teachesSubject, type Snapshot} from './model.ts';
 
 export type ScoreStats = {assessed: number; passed: number; exempt?: number; score_sum: number; lowest: number | null; highest: number | null};
 export type ClassStats = ScoreStats & {id: string; name: string; section: string; enrolled: number};
@@ -37,7 +37,7 @@ export function demoStatistics(snapshot: Snapshot, term: number, teacherId?: str
     const canReadClass = !teacherId || (room.class_master_id === teacherId && classSubjects.some(subject => teachesSubject(snapshot, subject, teacherId)));
     if (canReadClass) {
       const approved = snapshot.approvals.find(item => item.class_id === room.id && item.term === term);
-      classes.push({id: room.id, name: room.name, section: room.section, enrolled: roster.length, ...summarize(approved?.results.flatMap(result => result.average==null?[]:[result.average]) ?? [])});
+      classes.push({id: room.id, name: room.name, section: room.section, enrolled: roster.length, ...summarize((approved?.results??calculate(snapshot,room.id,term)).flatMap(result => result.average==null?[]:[result.average]))});
     }
     for (const subject of classSubjects) {
       if (!canReadClass && teacherId && !teachesSubject(snapshot, subject, teacherId)) continue;
@@ -45,10 +45,18 @@ export function demoStatistics(snapshot: Snapshot, term: number, teacherId?: str
       const period = (sequences: number[]) => {
         const scores: number[] = [];
         let exempt = 0;
-        if (sequences.every(submitted)) for (const student of roster) {
-          const marks = sequences.map(sequence => snapshot.marks.find(mark => mark.subject_id === subject.id && mark.student_id === student.id && mark.sequence === sequence));
-          if (marks.every(mark => mark?.status === 'exempt')) exempt++;
-          else {const assessed=marks.filter(mark=>mark&&mark.status!=='exempt');if(assessed.length)scores.push(assessed.reduce((sum,mark)=>sum+(mark?.value??0),0)/assessed.length);}
+        for (const student of roster) {
+          const marks=sequences.map(sequence=>{
+            const periods=snapshot.school.assessment_structure==='pre_evaluation'?[sequence,sequence+6]:[sequence];
+            return snapshot.marks.filter(mark=>mark.subject_id===subject.id&&mark.student_id===student.id&&periods.includes(mark.sequence));
+          });
+          const recorded=marks.flat();
+          if(recorded.length&&recorded.every(mark=>mark.status==='exempt'))exempt++;
+          const paired=marks.flatMap(items=>{
+            const values=items.filter(mark=>mark.status!=='exempt').map(mark=>mark.value??0);
+            return values.length?[values.reduce((sum,value)=>sum+value,0)/values.length]:[];
+          });
+          if(paired.length)scores.push(paired.reduce((sum,value)=>sum+value,0)/paired.length);
         }
         return summarize(scores, exempt);
       };
