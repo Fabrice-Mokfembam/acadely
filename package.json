@@ -16,6 +16,9 @@
     "notifications:dispatch": "node --env-file=.env.local scripts/dispatch-notifications.mjs"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/source-sans-3": "^5.3.2",
+    "@pdf-lib/fontkit": "^1.1.1",
     "@supabase/supabase-js": "2.117.2",
     "dexie": "4.4.6",
     "exceljs": "4.4.0",

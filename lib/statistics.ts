@@ -37,7 +37,7 @@ export function demoStatistics(snapshot: Snapshot, term: number, teacherId?: str
     const canReadClass = !teacherId || (room.class_master_id === teacherId && classSubjects.some(subject => teachesSubject(snapshot, subject, teacherId)));
     if (canReadClass) {
       const approved = snapshot.approvals.find(item => item.class_id === room.id && item.term === term);
-      classes.push({id: room.id, name: room.name, section: room.section, enrolled: roster.length, ...summarize(approved?.results.map(result => result.average) ?? [])});
+      classes.push({id: room.id, name: room.name, section: room.section, enrolled: roster.length, ...summarize(approved?.results.flatMap(result => result.average==null?[]:[result.average]) ?? [])});
     }
     for (const subject of classSubjects) {
       if (!canReadClass && teacherId && !teachesSubject(snapshot, subject, teacherId)) continue;
@@ -48,7 +48,7 @@ export function demoStatistics(snapshot: Snapshot, term: number, teacherId?: str
         if (sequences.every(submitted)) for (const student of roster) {
           const marks = sequences.map(sequence => snapshot.marks.find(mark => mark.subject_id === subject.id && mark.student_id === student.id && mark.sequence === sequence));
           if (marks.every(mark => mark?.status === 'exempt')) exempt++;
-          else if (marks.every(mark => mark && mark.status !== 'exempt')) scores.push(marks.reduce((sum, mark) => sum + (mark?.value ?? 0), 0) / sequences.length);
+          else {const assessed=marks.filter(mark=>mark&&mark.status!=='exempt');if(assessed.length)scores.push(assessed.reduce((sum,mark)=>sum+(mark?.value??0),0)/assessed.length);}
         }
         return summarize(scores, exempt);
       };

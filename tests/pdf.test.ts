@@ -42,8 +42,20 @@ test('report highlights the term average and puts the class master above the mar
  const average=labels.find(item=>item.value.startsWith('Overall term average'));
  assert.ok(heading&&marks&&heading.y<marks.y);
  assert.ok(average&&!average.bold&&average.size===10.5);
+ assert.ok(labels.some(item=>item.value===result.average?.toFixed(2)&&item.bold&&item.size===13));
  assert.ok(labels.some(item=>item.value==='Seq. 1'));
  assert.ok(labels.every(item=>!/^Sequence \d+ =|^Principal:|^Parent \/ Guardian$|^Class teacher:/.test(item.value)));
+});
+test('classic detailed report shows four raw marks and consistent borders',()=>{
+ const s=demoData(),room=s.classes[1];s.school.assessment_structure='pre_evaluation';
+ s.marks.push(...s.marks.filter(mark=>mark.sequence<=2).map(mark=>({...mark,sequence:mark.sequence+6,value:11.25})));
+ const result=calculate(s,room.id,1)[0],items=reportLayout(result,s.school,room,1,false,true,{template:'evaluation'});
+ const labels=items.filter(item=>item.kind==='text');
+ assert.equal(labels.filter(item=>item.value==='Pre-eval. /20').length,2);
+ assert.equal(labels.filter(item=>item.value==='Exam /20').length,2);
+ assert.ok(labels.some(item=>item.value==='11.25'));
+ assert.ok(labels.every(item=>!item.value.startsWith('Born on')));
+ assert.ok(items.filter(item=>item.kind==='box').every(item=>item.strokeWidth===.45));
 });
 test('English and French batch PDFs create valid A4 pages for every student',async()=>{const s=demoData(),room=s.classes[1],results=calculate(s,room.id,1);let blob:import('node:buffer').Blob|undefined;const oldDoc=globalThis.document;Object.assign(globalThis,{document:{createElement:()=>({href:'',download:'',click(){blob=resolveObjectURL(this.href)}})}});try{for(const french of [false,true]){await downloadReports(results,s.school,room,1,french);assert.ok(blob);const doc=await PDFDocument.load(await blob.arrayBuffer());assert.equal(doc.getPageCount(),results.length);assert.ok(Math.abs(doc.getPage(0).getWidth()-595.28)<.01);assert.ok(Math.abs(doc.getPage(0).getHeight()-841.89)<.01);}}finally{Object.assign(globalThis,{document:oldDoc})}});
 test('school-wide PDF mixes class languages and compact layouts with one page per student',async()=>{

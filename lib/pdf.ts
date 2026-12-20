@@ -1,4 +1,6 @@
-import {PDFDocument, StandardFonts, rgb} from 'pdf-lib';
+import {PDFDocument, rgb} from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
+import {regularReportFont,boldReportFont} from './report-font-data.ts';
 import type {Result, School, ClassRoom} from './model.ts';
 import {saveBlob} from './excel.ts';
 import {reportLayout, reportPage, type ReportOptions} from './report-layout.ts';
@@ -6,8 +8,9 @@ import {reportLayout, reportPage, type ReportOptions} from './report-layout.ts';
 export type ReportBatch={results:Result[];school:School;room:ClassRoom;term:number;french:boolean;draft?:boolean;options?:ReportOptions};
 export async function downloadReportBatches(batches:ReportBatch[],filename:string) {
   const doc = await PDFDocument.create();
-  const regular = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  doc.registerFontkit(fontkit);
+  const regular = await doc.embedFont(regularReportFont,{subset:true});
+  const bold = await doc.embedFont(boldReportFont,{subset:true});
   const ink = rgb(.09, .09, .09);
   const color=(hex?:string)=>hex?rgb(parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255):ink;
   const images = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>();

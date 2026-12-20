@@ -5,6 +5,10 @@
 .academic-preview .preview-toolbar, .academic-preview .preview-toolbar > div {
   flex-wrap: wrap;
 }
+.academic-preview .preview-toolbar > div {gap:6px;}
+.academic-preview .preview-toolbar select {height:34px;padding:5px 22px 5px 8px;font-size:11px;max-width:190px;}
+.academic-preview .preview-toolbar .button {min-height:34px;padding:7px 10px;font-size:11px;}
+.academic-preview .preview-toolbar select[aria-label="Report order"] {max-width:130px;}
 .academic-preview-page {
   width: min(100%, 210mm);
 }

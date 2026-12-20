@@ -21,6 +21,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/013_report_templates.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/014_assessment_structure.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/015_teacher_phone_accounts.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/016_optional_student_marks.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -49,7 +50,8 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  const save={kind:'save_marks',subject_id:sub,sequence:1,marks:[mark(sub,1,12)],operation_id:crypto.randomUUID()};await op(teacher,save);await op(teacher,save); // lost-response retry is idempotent
  await assert.rejects(()=>op(teacher,{kind:'save_marks',subject_id:sub,sequence:1,marks:[mark(sub,1,19)]}),/Conflict/);
  await assert.rejects(()=>op(teacher,{kind:'save_marks',subject_id:sub,sequence:2,marks:[mark(sub,2,21)]}),/check constraint/);
- await assert.rejects(()=>op(teacher,{kind:'submit',subject_id:sub,sequence:2}),/missing marks/i);
+ await op(teacher,{kind:'submit',subject_id:sub,sequence:2});
+ await op(admin,{kind:'reopen_subject',subject_id:sub,sequence:2});
  await op(teacher,{kind:'save_marks',subject_id:sub,sequence:2,marks:[mark(sub,2,16)]});
  for(const q of [1,2]){await op(teacher,{kind:'submit',subject_id:sub,sequence:q});await op(admin,{kind:'save_marks',subject_id:sub2,sequence:q,marks:[mark(sub2,q,q===1?14:12)]});await op(admin,{kind:'submit',subject_id:sub2,sequence:q});}
  await assert.rejects(()=>op(teacher,{kind:'save_marks',subject_id:sub,sequence:1,marks:[mark(sub,1,18,1)]}),/locked/i);
@@ -188,5 +190,14 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  assert.equal(advanced.rows[0].results[0].rows[0].pre1,12);
  assert.equal(advanced.rows[0].results[0].rows[0].rawSeq1,16);
  await assert.rejects(()=>op(outsider,{kind:'reopen_subject',subject_id:advancedSubject,sequence:7},other),/Results approved/i);
+ const optionalClass=crypto.randomUUID(),optionalStudent=crypto.randomUUID(),blankStudent=crypto.randomUUID(),optionalSubject=crypto.randomUUID(),blankSubject=crypto.randomUUID();
+ await op(outsider,{kind:'class',item:{id:optionalClass,name:'Form 2',level:'Form 2',section:'English'}},other);
+ for(const [id,name] of [[optionalStudent,'Partial'],[blankStudent,'Blank']])await op(outsider,{kind:'student',item:{id,class_id:optionalClass,name,code:id,dob:''}},other);
+ for(const [id,name] of [[optionalSubject,'Maths'],[blankSubject,'French']])await op(outsider,{kind:'subject',item:{id,class_id:optionalClass,name,coefficient:2,teacher_id:outsider}},other);
+ await op(outsider,{kind:'save_marks',subject_id:optionalSubject,sequence:7,marks:[{student_id:optionalStudent,value:15,status:'mark',revision:0}]},other);
+ for(const id of [optionalSubject,blankSubject])for(const sequence of [1,2,7,8])await op(outsider,{kind:'submit',subject_id:id,sequence},other);
+ await op(outsider,{kind:'approve',class_id:optionalClass,term:1},other);
+ const optional=await db.query<{results:{student:{id:string};average:number|null;seq2:number|null;totalCoef:number;position:number}[]}>('select results from public.approvals where school_id=$1 and class_id=$2 and term=1',[other,optionalClass]);
+ assert.deepEqual(optional.rows[0].results.map(r=>[r.student.id,r.average,r.seq2,r.totalCoef,r.position]),[[blankStudent,null,null,0,0],[optionalStudent,15,null,2,1]]);
  }finally{await db.close();}
 });

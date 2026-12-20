@@ -12,7 +12,7 @@ export interface Mark { id?:string; student_id:string; subject_id:string; sequen
 export interface Submission { subject_id:string; sequence:number; status:'submitted'|'returned'; note:string; submitted_by?:string|null; updated_at?:string; }
 export interface Remark { student_id:string; term:number; teacher:string; principal:string; absences:number; lateness:number; conduct:string; promotion:string; }
 export interface ResultRow { subject_id:string; name:string; teacher:string; coefficient:number; seq1:number|null; seq2:number|null; average:number|null; points:number; exempt:boolean; position?:number; pre1?:number|null;pre2?:number|null;rawSeq1?:number|null;rawSeq2?:number|null; }
-export interface Result { student:Student; rows:ResultRow[]; average:number; seq1:number; seq2:number; totalPoints:number; totalCoef:number; position:number; size:number; remark:Remark; termAverages?:number[]; annualAverage?:number; annualPosition?:number; }
+export interface Result { student:Student; rows:ResultRow[]; average:number|null; seq1:number|null; seq2:number|null; totalPoints:number; totalCoef:number; position:number; size:number; remark:Remark; termAverages?:(number|null)[]; annualAverage?:number|null; annualPosition?:number; }
 export interface Approval { class_id:string; term:number; approved_at:string; results:Result[]; }
 export interface ClassProgress {
  class_id:string;
@@ -35,34 +35,31 @@ export function rank(values:number[],value:number){return 1+values.filter(v=>v>v
 export const assessmentTerm=(sequence:number)=>Math.ceil((sequence>6?sequence-6:sequence)/2);
 export const assessmentLabel=(sequence:number,french=false)=>sequence>6?`${french?'Pré-évaluation':'Pre-evaluation'} ${sequence-6}`:`${french?'Séquence':'Sequence'} ${sequence}`;
 export const assessmentPeriods=(school:School|undefined,term:number)=>school?.assessment_structure==='pre_evaluation'?[term*2+5,term*2-1,term*2+6,term*2]:[term*2-1,term*2];
+export function mean(values:(number|null|undefined)[]):number|null {
+ const scores=values.filter((value):value is number=>value!=null);
+ return scores.length?scores.reduce((sum,value)=>sum+value,0)/scores.length:null;
+}
 export function calculate(s:Snapshot,classId:string,term:number,sequenceOnly?:number):Result[]{
- const students=s.students.filter(x=>x.class_id===classId), subjects=s.subjects.filter(x=>x.class_id===classId), q1=term*2-1,q2=term*2;
- if(!students.length||!subjects.length) throw new Error('This class needs students and subjects.');
+ const students=s.students.filter(x=>x.class_id===classId),subjects=s.subjects.filter(x=>x.class_id===classId),first=sequenceOnly||term*2-1,second=sequenceOnly||term*2;
+ const marks=new Map(s.marks.map(mark=>[`${mark.student_id}:${mark.subject_id}:${mark.sequence}`,mark]));
+ const raw=(mark:Mark|undefined)=>mark?.status==='absent'?0:mark?.status==='mark'?mark.value:null;
  const results:Result[]=students.map(student=>{
- const rows:ResultRow[]=subjects.map(sub=>{const find=(q:number)=>s.marks.find(m=>m.student_id===student.id&&m.subject_id===sub.id&&m.sequence===q);
- const first=sequenceOnly||q1,second=sequenceOnly||q2,a=find(first),b=find(second);
- if(!a||!b)throw new Error(`Missing marks: ${student.name}, ${sub.name}.`);
- if((a.status==='exempt')!==(b.status==='exempt'))throw new Error(`Exemption must cover both sequences: ${student.name}, ${sub.name}.`);
- const exempt=a.status==='exempt'; const raw=(mark:Mark)=>mark.status==='absent'?0:mark.value;
- let av=raw(a),bv=raw(b);
- let extra:Partial<ResultRow>={};
- if(s.school.assessment_structure==='pre_evaluation'){
-  const pa=find(first+6),pb=find(second+6);
-  if(!pa||!pb)throw Error(`Missing pre-evaluation marks: ${student.name}, ${sub.name}.`);
-  if((pa.status==='exempt')!==exempt||(pb.status==='exempt')!==exempt)throw Error('Exemption must cover both pre-evaluations and sequences.');
-  extra={pre1:raw(pa),pre2:raw(pb),rawSeq1:av,rawSeq2:bv};
-  av=exempt?null:((av??0)+(raw(pa)??0))/2;
-  bv=exempt?null:((bv??0)+(raw(pb)??0))/2;
- }
- if(!exempt&&(av===null||bv===null))throw new Error('A mark is missing.');
- const average=exempt?null:((av??0)+(bv??0))/2;
- return {subject_id:sub.id,name:sub.name,teacher:s.members.find(t=>t.user_id===sub.teacher_id)?.name||'',coefficient:sub.coefficient,seq1:exempt?null:av,seq2:exempt?null:bv,average,points:(average??0)*sub.coefficient,exempt,...extra};});
- const totalCoef=rows.reduce((a,r)=>a+(r.exempt?0:r.coefficient),0);if(!totalCoef)throw new Error('No assessed subjects.');
- const totalPoints=rows.reduce((a,r)=>a+r.points,0);
- return {student,rows,average:totalPoints/totalCoef,seq1:rows.reduce((a,r)=>a+(r.seq1??0)*r.coefficient,0)/totalCoef,seq2:rows.reduce((a,r)=>a+(r.seq2??0)*r.coefficient,0)/totalCoef,totalPoints,totalCoef,position:0,size:students.length,remark:s.remarks.find(r=>r.student_id===student.id&&r.term===term)||emptyRemark(student.id,term)};
+  const rows:ResultRow[]=subjects.map(sub=>{
+   const find=(q:number)=>marks.get(`${student.id}:${sub.id}:${q}`);
+   const a=find(first),b=find(second),pa=s.school.assessment_structure==='pre_evaluation'?find(first+6):undefined,pb=s.school.assessment_structure==='pre_evaluation'?find(second+6):undefined;
+   const assessments=[a,b,pa,pb].filter(Boolean);
+   const exempt=assessments.length>0&&assessments.every(mark=>mark?.status==='exempt');
+   const av=mean([raw(a),raw(pa)]),bv=mean([raw(b),raw(pb)]),average=mean([av,bv]);
+   const extra=s.school.assessment_structure==='pre_evaluation'?{pre1:raw(pa),pre2:raw(pb),rawSeq1:raw(a),rawSeq2:raw(b)}:{};
+   return {subject_id:sub.id,name:sub.name,teacher:s.members.find(t=>t.user_id===sub.teacher_id)?.name||'',coefficient:sub.coefficient,seq1:av,seq2:bv,average,points:(average??0)*sub.coefficient,exempt,...extra};
+  });
+  const weighted=(key:'average'|'seq1'|'seq2')=>{const assessed=rows.filter(row=>row[key]!=null);const coef=assessed.reduce((sum,row)=>sum+row.coefficient,0);return coef?assessed.reduce((sum,row)=>sum+row[key]!*row.coefficient,0)/coef:null;};
+  const totalCoef=rows.filter(row=>row.average!=null).reduce((sum,row)=>sum+row.coefficient,0),totalPoints=rows.reduce((sum,row)=>sum+row.points,0);
+  return {student,rows,average:weighted('average'),seq1:weighted('seq1'),seq2:weighted('seq2'),totalPoints,totalCoef,position:0,size:students.length,remark:s.remarks.find(r=>r.student_id===student.id&&r.term===term)||emptyRemark(student.id,term)};
  });
- for(const r of results){r.position=rank(results.map(x=>x.average),r.average);for(const row of r.rows){if(!row.exempt)row.position=rank(results.map(x=>x.rows.find(a=>a.subject_id===row.subject_id)?.average).filter((v):v is number=>v!==null&&v!==undefined),row.average!);}}
- if(term===3&&!sequenceOnly){for(const r of results){const a=s.approvals.find(a=>a.class_id===classId&&a.term===1)?.results.find(x=>x.student.id===r.student.id),b=s.approvals.find(a=>a.class_id===classId&&a.term===2)?.results.find(x=>x.student.id===r.student.id);if(!a||!b)throw new Error(`Approve terms 1 and 2 first for ${r.student.name}.`);r.termAverages=[a.average,b.average,r.average];r.annualAverage=(a.average+b.average+r.average)/3;}for(const r of results)r.annualPosition=rank(results.map(x=>x.annualAverage!),r.annualAverage!);}
+ const scores=results.flatMap(r=>r.average==null?[]:[r.average]);
+ for(const r of results){if(r.average!=null)r.position=rank(scores,r.average);for(const row of r.rows){if(row.average!=null)row.position=rank(results.flatMap(x=>{const value=x.rows.find(a=>a.subject_id===row.subject_id)?.average;return value==null?[]:[value]}),row.average);}}
+ if(term===3&&!sequenceOnly){for(const r of results){const a=s.approvals.find(a=>a.class_id===classId&&a.term===1)?.results.find(x=>x.student.id===r.student.id),b=s.approvals.find(a=>a.class_id===classId&&a.term===2)?.results.find(x=>x.student.id===r.student.id);r.termAverages=[a?.average??null,b?.average??null,r.average];r.annualAverage=mean(r.termAverages);}const annual=results.flatMap(r=>r.annualAverage==null?[]:[r.annualAverage]);for(const r of results)if(r.annualAverage!=null)r.annualPosition=rank(annual,r.annualAverage);}
  return results.sort((a,b)=>a.student.name.localeCompare(b.student.name));
 }
 export function validateMark(value:unknown){if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>20)throw new Error('Marks must be between 0 and 20.');return value;}
