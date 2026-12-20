@@ -99,8 +99,9 @@ export function reportLayout(result: Result, school: School, room: ClassRoom, te
     const pre1=row.pre1??options.preEvaluations?.[result.student.id]?.[row.subject_id]?.[0],pre2=row.pre2??options.preEvaluations?.[result.student.id]?.[row.subject_id]?.[1];
     const raw1=row.rawSeq1===undefined?row.seq1:row.rawSeq1,raw2=row.rawSeq2===undefined?row.seq2:row.rawSeq2;
     const remark=row.exempt?t('Exempt','Dispensé'):mark==null?'':appreciation(mark,french,school.remark_ranges);
-    const values = individual?[String(row.coefficient),score(second?pre2:pre1),score(second?raw2:raw1),score(mark),score(mark==null?null:mark*row.coefficient),remark]:detailed?[String(row.coefficient),score(pre1),score(raw1),score(pre2),score(raw2),score(row.average),score(row.average==null?null:row.points),remark]:[
-      String(row.coefficient), score(row.seq1), score(row.seq1 == null ? null : row.seq1 * row.coefficient),
+    const coefficient=mark==null?'':String(row.coefficient);
+    const values = individual?[coefficient,score(second?pre2:pre1),score(second?raw2:raw1),score(mark),score(mark==null?null:mark*row.coefficient),remark]:detailed?[coefficient,score(pre1),score(raw1),score(pre2),score(raw2),score(row.average),score(row.average==null?null:row.points),remark]:[
+      coefficient, score(row.seq1), score(row.seq1 == null ? null : row.seq1 * row.coefficient),
       score(row.seq2), score(row.seq2 == null ? null : row.seq2 * row.coefficient),
       score(row.average == null ? null : row.points),
       remark,

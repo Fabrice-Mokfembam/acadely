@@ -25,3 +25,13 @@ test('pre-evaluations contribute half of each sequence and support a standalone 
  assert.equal(calculate(s,'c',1,1)[0].average,80/7);
  assert.equal(calculate(s,'c',1)[0].seq2,null);
 });
+
+test('report rows omit administrator placeholders and keep assigned teacher names',()=>{
+ const s=fixture();
+ s.members=[{user_id:'a',name:'Administrator',email:'admin@example.com',role:'admin'},{user_id:'t',name:'Teacher',email:'teacher@example.com',role:'teacher'}];
+ s.subjects[0].teacher_id='a';
+ assert.equal(calculate(s,'c',1)[0].rows[0].teacher,'');
+ assert.equal(calculate(s,'c',1)[0].rows[1].teacher,'Teacher');
+ s.co_teachers=[{subject_id:'m',user_id:'t'}];
+ assert.equal(calculate(s,'c',1)[0].rows[0].teacher,'Teacher');
+});

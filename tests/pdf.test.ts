@@ -57,6 +57,19 @@ test('classic detailed report shows four raw marks and consistent borders',()=>{
  assert.ok(labels.every(item=>!item.value.startsWith('Born on')));
  assert.ok(items.filter(item=>item.kind==='box').every(item=>item.strokeWidth===.45));
 });
+test('report coefficients appear only for assessed subjects in the selected period',()=>{
+ const s=demoData(),room=s.classes[1],result=calculate(s,room.id,1)[0];
+ const row={...result.rows[0],coefficient:73,seq1:null,seq2:0,average:0,pre1:null,rawSeq1:null,pre2:0,rawSeq2:0,points:0};
+ const single={...result,rows:[row],totalCoef:73};
+ for(const period of ['term','first','second'] as const){
+  const items=reportLayout(single,s.school,room,1,false,true,{template:'evaluation',period});
+  const subject=items.find(item=>item.kind==='text'&&item.value===row.name);
+  assert.ok(subject);
+  assert.equal(items.some(item=>item.kind==='text'&&item.value==='73'&&Math.abs(item.y-subject.y)<1),period!=='first');
+ }
+ const blank={...single,rows:[{...row,seq2:null,average:null,pre2:null,rawSeq2:null}],totalCoef:0};
+ assert.ok(!reportLayout(blank,s.school,room,1,false,true,{template:'classic'}).some(item=>item.kind==='text'&&item.value==='73'));
+});
 test('English and French batch PDFs create valid A4 pages for every student',async()=>{const s=demoData(),room=s.classes[1],results=calculate(s,room.id,1);let blob:import('node:buffer').Blob|undefined;const oldDoc=globalThis.document;Object.assign(globalThis,{document:{createElement:()=>({href:'',download:'',click(){blob=resolveObjectURL(this.href)}})}});try{for(const french of [false,true]){await downloadReports(results,s.school,room,1,french);assert.ok(blob);const doc=await PDFDocument.load(await blob.arrayBuffer());assert.equal(doc.getPageCount(),results.length);assert.ok(Math.abs(doc.getPage(0).getWidth()-595.28)<.01);assert.ok(Math.abs(doc.getPage(0).getHeight()-841.89)<.01);}}finally{Object.assign(globalThis,{document:oldDoc})}});
 test('school-wide PDF mixes class languages and compact layouts with one page per student',async()=>{
  const s=demoData(),school={...s.school,report_email:'school@example.com',report_phone:'+237600000000',report_principal:'Principal'};

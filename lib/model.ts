@@ -26,6 +26,10 @@ export interface Snapshot { school:School; role:Role; user_id:string; classes:Cl
 export function teachesSubject(snapshot:Snapshot, subject:Subject, userId:string) {
  return subject.teacher_id===userId || !!snapshot.co_teachers?.some(assignment=>assignment.subject_id===subject.id&&assignment.user_id===userId);
 }
+export function reportSubjectTeacher(snapshot:Snapshot,subject:Subject){
+ const primary=snapshot.members.find(member=>member.user_id===subject.teacher_id&&member.role==='teacher');
+ return primary?.name||snapshot.members.find(member=>member.role==='teacher'&&snapshot.co_teachers?.some(assignment=>assignment.subject_id===subject.id&&assignment.user_id===member.user_id))?.name||'';
+}
 export type Operation = {kind:string; [key:string]:unknown};
 export const emptyRemark=(student_id:string,term:number):Remark=>({student_id,term,teacher:'',principal:'',absences:0,lateness:0,conduct:'Satisfactory',promotion:''});
 export interface RemarkRange {min:number;en:string;fr:string}
@@ -51,7 +55,7 @@ export function calculate(s:Snapshot,classId:string,term:number,sequenceOnly?:nu
    const exempt=assessments.length>0&&assessments.every(mark=>mark?.status==='exempt');
    const av=mean([raw(a),raw(pa)]),bv=mean([raw(b),raw(pb)]),average=mean([av,bv]);
    const extra=s.school.assessment_structure==='pre_evaluation'?{pre1:raw(pa),pre2:raw(pb),rawSeq1:raw(a),rawSeq2:raw(b)}:{};
-   return {subject_id:sub.id,name:sub.name,teacher:s.members.find(t=>t.user_id===sub.teacher_id)?.name||'',coefficient:sub.coefficient,seq1:av,seq2:bv,average,points:(average??0)*sub.coefficient,exempt,...extra};
+   return {subject_id:sub.id,name:sub.name,teacher:reportSubjectTeacher(s,sub),coefficient:sub.coefficient,seq1:av,seq2:bv,average,points:(average??0)*sub.coefficient,exempt,...extra};
   });
   const weighted=(key:'average'|'seq1'|'seq2')=>{const assessed=rows.filter(row=>row[key]!=null);const coef=assessed.reduce((sum,row)=>sum+row.coefficient,0);return coef?assessed.reduce((sum,row)=>sum+row[key]!*row.coefficient,0)/coef:null;};
   const totalCoef=rows.filter(row=>row.average!=null).reduce((sum,row)=>sum+row.coefficient,0),totalPoints=rows.reduce((sum,row)=>sum+row.points,0);

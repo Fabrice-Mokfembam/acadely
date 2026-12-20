@@ -1,6 +1,6 @@
 'use client';
 import {useState,useEffect} from 'react';
-import {Building2,Users,GraduationCap,FileCheck2,Download,Search,KeyRound,RefreshCw} from 'lucide-react';
+import {Building2,Users,GraduationCap,FileCheck2,Download,Search,KeyRound,RefreshCw,Pencil} from 'lucide-react';
 import {getSupabase} from '../lib/supabase';
 import {generateTemporaryPassword} from '../lib/passwords';
 import {saveBlob} from '../lib/excel';
@@ -31,17 +31,32 @@ export function PlatformInsights({schools,insights}:{schools:School[];insights:S
  </section>;
 }
 
-export function PlatformSchoolMembers({schoolId,token}:{schoolId:string;token:string}){
- const [members,setMembers]=useState<Member[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[query,setQuery]=useState(''),[target,setTarget]=useState<Member|null>(null),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
- useEffect(()=>{let current=true;setLoading(true);setError('');setTarget(null);setNotice('');setMembers([]);getSupabase()!.rpc('platform_school_members',{p_school:schoolId}).then(({data,error})=>{if(!current)return;if(error)setError(error.message);else setMembers(data);setLoading(false)});return()=>{current=false}},[schoolId]);
+export function PlatformSchoolMembers({schoolId,token,onUpdated}:{schoolId:string;token:string;onUpdated:()=>Promise<void>}){
+ const [members,setMembers]=useState<Member[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[query,setQuery]=useState(''),[target,setTarget]=useState<Member|null>(null),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[editing,setEditing]=useState<Member|null>(null);
+ useEffect(()=>{let current=true;setLoading(true);setError('');setTarget(null);setEditing(null);setNotice('');setMembers([]);getSupabase()!.rpc('platform_school_members',{p_school:schoolId}).then(({data,error})=>{if(!current)return;if(error)setError(error.message);else setMembers(data);setLoading(false)});return()=>{current=false}},[schoolId]);
+ async function editAdministrator(event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  if(!editing||busy)return;
+  const form=new FormData(event.currentTarget);
+  setBusy(true);setError('');setNotice('');
+  try{
+   const name=String(form.get('name')).trim(),email=String(form.get('email')).trim().toLowerCase();
+   const response=await fetch('/api/platform-admin/schools',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({kind:'administrator',school_id:schoolId,user_id:editing.user_id,name,email})});
+   const data=await response.json();if(!response.ok)throw Error(data.error);
+   setMembers(current=>current.map(member=>member.user_id===editing.user_id?{...member,name,email}:member));
+   setEditing(null);setNotice('Administrator details saved.');await onUpdated();
+  }catch(reason){setError((reason as Error).message)}finally{setBusy(false)}
+ }
  async function reset(){
   if(!target||busy)return;setBusy(true);setError('');setNotice('');
   try{const response=await fetch('/api/platform-admin/reset-password',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({school_id:schoolId,user_id:target.user_id,password})});const data=await response.json();if(!response.ok)throw Error(data.error);setNotice('Password reset. Share the new credentials privately.');}
   catch(error){setError((error as Error).message)}finally{setBusy(false)}
  }
  return <section className="owner-member-section"><div className="owner-panel-head"><div><h2>School accounts</h2><p>Administrators and teachers in this workspace.</p></div><label className="owner-search"><Search size={15}/><input placeholder="Search members" aria-label="Search members" value={query} onChange={event=>setQuery(event.target.value)}/></label></div>
- {loading?<p className="owner-empty">Loading accounts…</p>:<div className="table-scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Classes</th><th>Action</th></tr></thead><tbody>{members.filter(member=>[member.name,member.email,member.phone_number].join(' ').toLowerCase().includes(query.toLowerCase())).map(member=><tr key={member.user_id}><td><strong>{member.name}</strong><small>{[member.email,member.phone_number].filter(Boolean).join(' · ')}</small></td><td>{member.role==='admin'?'Administrator':'Teacher'}</td><td>{member.active?'Active':'Inactive'}</td><td>{member.assigned_classes}</td><td>{member.role==='admin'&&<button className="text-button" onClick={()=>{setTarget(member);setPassword(generateTemporaryPassword());setNotice('');setError('')}}><KeyRound size={14}/> Reset</button>}</td></tr>)}</tbody></table></div>}
+ {loading?<p className="owner-empty">Loading accounts…</p>:<div className="table-scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Classes</th><th>Action</th></tr></thead><tbody>{members.filter(member=>[member.name,member.email,member.phone_number].join(' ').toLowerCase().includes(query.toLowerCase())).map(member=><tr key={member.user_id}><td><strong>{member.name}</strong><small>{[member.email,member.phone_number].filter(Boolean).join(' · ')}</small></td><td>{member.role==='admin'?'Administrator':'Teacher'}</td><td>{member.active?'Active':'Inactive'}</td><td>{member.assigned_classes}</td><td>{member.role==='admin'&&<div className="inline-controls"><button className="text-button" disabled={busy} onClick={()=>{setEditing(member);setTarget(null);setNotice('');setError('')}}><Pencil size={14}/> Edit</button><button className="text-button" disabled={busy} onClick={()=>{setEditing(null);setTarget(member);setPassword(generateTemporaryPassword());setNotice('');setError('')}}><KeyRound size={14}/> Reset</button></div>}</td></tr>)}</tbody></table></div>}
  {error&&<p className="inline-error" role="alert">{error}</p>}
+ {editing&&<form className="owner-reset-form" key={editing.user_id} onSubmit={editAdministrator}><strong>Edit administrator details</strong><label className="field"><span>Full name</span><input name="name" defaultValue={editing.name} required minLength={2} maxLength={120}/></label><label className="field"><span>Login email</span><input name="email" type="email" defaultValue={editing.email} required maxLength={254}/></label><div className="inline-controls"><button className="button primary" disabled={busy}>Save changes</button><button type="button" className="button secondary" disabled={busy} onClick={()=>setEditing(null)}>Cancel</button></div></form>}
+ {!target&&notice&&<p className="notice" role="status">{notice}</p>}
  {target&&<form className="owner-reset-form" onSubmit={event=>{event.preventDefault();void reset()}}><strong>Reset password for {target.name}</strong><span>{target.email}</span><label className="field"><span>Temporary password</span><input type="text" minLength={6} maxLength={128} required value={password} onChange={event=>setPassword(event.target.value)}/></label><div className="inline-controls"><button type="button" className="button secondary" disabled={busy} onClick={()=>setPassword(generateTemporaryPassword())}><RefreshCw size={14}/> Generate</button><button className="button primary" disabled={busy}>Reset password</button><button type="button" className="button secondary" disabled={busy} onClick={()=>{setTarget(null);setPassword('');setNotice('')}}>Close</button></div>{notice&&<p className="notice" role="status">{notice}</p>}</form>}
  </section>;
 }
