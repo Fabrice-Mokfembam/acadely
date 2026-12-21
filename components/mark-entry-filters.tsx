@@ -25,7 +25,7 @@ export default function MarkEntryFilters({school,classes,subjects,room,subject,s
  };
  return <section className="panel mark-selection-panel" aria-label={t('Mark entry selection','Sélection des notes')}>
   <div className="section-heading"><div><h2>{t('Select an assessment','Choisir une évaluation')}</h2></div><span className="year-chip">{school.year}</span></div>
-  <div className="mark-selection-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(max(calc((100% - 48px) / 4),min(190px,calc((100% - 16px) / 2))),1fr))',columnGap:16,rowGap:14}}>
+  <div className="mark-selection-grid">
    <label className="field"><span>{t('Subsystem','Sous-système')}</span><select value={section} disabled={disabled} onChange={e=>onChange({section:e.target.value,class:null,subject:null})}><option value="English">{t('English','Anglais')}</option><option value="French">{t('French','Français')}</option><option value="All sections">{t('All sections','Toutes les sections')}</option></select></label>
    <label className="field"><span>{t('Term','Trimestre')}</span><select value={term} disabled={disabled} onChange={e=>{const next=Number(e.target.value);onChange({term:next,sequence:assessmentPeriods(school,next)[0]})}}>{[1,2,3].map(n=><option key={n} value={n}>{t('Term','Trimestre')} {n}</option>)}</select></label>
    <label className="field"><span>{t('Assessment','Évaluation')}</span><select value={sequence} disabled={disabled} onChange={e=>onChange({sequence:Number(e.target.value)})}>{assessmentPeriods(school,term).map(q=><option key={q} value={q}>{assessmentLabel(q,french)}</option>)}</select></label>

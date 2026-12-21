@@ -61,10 +61,16 @@ html:has(.landing-page){scroll-behavior:smooth;}
 .page-heading h1.teacher-welcome{font-size:clamp(23px,2.2vw,30px);line-height:1.25;letter-spacing:-.025em;overflow-wrap:anywhere;}
 @media(max-width:640px){.page-heading h1.teacher-welcome{font-size:clamp(21px,5.2vw,25px);line-height:1.3;}}
 
-/* The mark-entry grid uses available panel width, including the desktop sidebar. */
-.mark-selection-panel .section-heading{padding-bottom:0;}
-.mark-selection-panel .mark-selection-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 48px) / 4),min(190px,calc((100% - 16px) / 2))),1fr));gap:14px 16px;padding:20px 24px 24px;}
-.mark-selection-panel .mark-selection-grid>.field{display:flex;flex-direction:column;min-width:0;margin:0;}
-.mark-selection-panel .mark-selection-grid select{width:100%;min-width:0;max-width:100%;}
-@media(max-width:800px){.mark-selection-panel .mark-selection-grid{padding:16px;}}
-@media(max-width:480px){.mark-selection-panel .mark-selection-grid{padding:12px;gap:12px 16px;}.mark-selection-panel .mark-selection-grid select{padding:10px 8px;}}
+/* Size the filter columns from the panel's content area. */
+.mark-selection-panel{container-type:inline-size;min-width:0;max-width:100%;}
+.mark-selection-panel .section-heading{padding:20px 24px 0;}
+.mark-selection-panel .mark-selection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;padding:20px 24px 24px;min-width:0;}
+.mark-selection-panel .mark-selection-grid>.field{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%;margin:0;}
+.mark-selection-panel .mark-selection-grid select{width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-overflow:ellipsis;min-height:42px;padding:10px 12px;}
+@container (min-width:620px){.mark-selection-panel .mark-selection-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@container (min-width:900px){.mark-selection-panel .mark-selection-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@container (max-width:480px){
+ .mark-selection-panel .section-heading{padding:17px 18px 0;}
+ .mark-selection-panel .mark-selection-grid{padding:17px 18px 20px;gap:16px 14px;}
+ .mark-selection-panel .mark-selection-grid select{font-size:12px;padding:10px 9px;}
+}

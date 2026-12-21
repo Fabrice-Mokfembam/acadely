@@ -26,6 +26,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/018_available_results.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/019_statistics_performance.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/020_submission_teacher_names.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/021_platform_delete_school.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -222,5 +223,20 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await assert.rejects(()=>op(outsider,{kind:'save_marks',subject_id:blankSubject,sequence:1,marks:[{student_id:optionalStudent,value:10,status:'mark',revision:0}]},other),/locked/i);
  await op(outsider,{kind:'save_marks',subject_id:optionalSubject,sequence:7,marks:[{student_id:optionalStudent,value:16,status:'mark',revision:1}]},other);
 
+ // Deletion is restricted to the platform owner and requires the exact school name.
+ const exclusive=crypto.randomUUID();
+ await db.query('insert into auth.users values($1)',[exclusive]);
+ await db.query("insert into public.memberships(school_id,user_id,name,email,role) values($1,$2,'Exclusive','exclusive@example.com','teacher'),($1,$3,'Shared','shared@example.com','teacher')",[other,exclusive,teacher]);
+ await assert.rejects(()=>as(outsider,()=>db.query('select public.platform_delete_school($1,$2)',[other,'Other School'])),/Platform owner access required/);
+ await assert.rejects(()=>as(admin,()=>db.query('select public.platform_delete_school($1,$2)',[other,'Wrong school'])),/exact school name/);
+ await as(admin,()=>db.query('select public.platform_delete_school($1,$2)',[other,'Other School']));
+ for(const table of ['schools','classes','students','subjects','marks','submissions','approvals','memberships','audit_log','approval_assessment_locks']){
+  const remaining=await db.query('select 1 from public.'+table+' where '+(table==='schools'?'id':'school_id')+'=$1',[other]);
+  assert.equal(remaining.rows.length,0,table);
+ }
+ assert.equal((await db.query('select 1 from auth.users where id=$1',[exclusive])).rows.length,0);
+ assert.equal((await db.query('select 1 from auth.users where id=$1',[teacher])).rows.length,1);
+ assert.equal((await db.query('select 1 from public.schools where id=$1',[school])).rows.length,1);
+ await as(admin,async()=>{const {rows}=await db.query<{data:{operation:string;school_name:string}[]}>('select public.platform_activity(10) data');assert.equal(rows[0].data[0].operation,'platform_delete_school');assert.equal(rows[0].data[0].school_name,'Other School')});
  }finally{await db.close();}
 });
