@@ -1,5 +1,6 @@
 'use client';
 
+import {classLabel} from '../lib/education';
 import {useState} from 'react';
 import {teachesSubject,type Member,type Operation,type Snapshot} from '../lib/model';
 
@@ -36,14 +37,14 @@ export default function TeacherAssignmentEditor({snapshot,teacher,onSave,busy}:{
  const pending=changes.length+newSubjects.length;
  return <div className="teacher-assignment-editor">
   <p className="dialog-copy"><strong>{teacher.name}</strong><br/>Select subjects across classes. Primary teachers appear on report cards. Additional teachers share mark entry access.</p>
-  <label className="field"><span>Filter by class</span><select value={classFilter} onChange={event=>setClassFilter(event.target.value)}><option value="">All classes</option>{snapshot.classes.map(room=><option key={room.id} value={room.id}>{room.name} · {room.section}</option>)}</select></label>
+  <label className="field"><span>Filter by class</span><select value={classFilter} onChange={event=>setClassFilter(event.target.value)}><option value="">All classes</option>{snapshot.classes.map(room=><option key={room.id} value={room.id}>{classLabel(room)}</option>)}</select></label>
   <div className="teacher-assignment-list">
    {snapshot.classes.filter(room=>!classFilter||room.id===classFilter).map(room=><section key={room.id}>
-    <h3>{room.name} <small>{room.section}</small></h3>
+    <h3>{classLabel(room)}</h3>
     {snapshot.subjects.filter(subject=>subject.class_id===room.id).map(subject=>{
      const previous=currentRole(subject), hasReplacement=coTeachers(subject.id).some(id=>id!==teacherId&&isActive(id));
      const canRemove=previous!=='primary'||hasReplacement;
-     return <label className="teacher-assignment-option" key={subject.id}><span>{subject.name}<small>{previous==='none'?'Currently '+(snapshot.members.find(member=>member.user_id===subject.teacher_id)?.name||'assigned'):previous==='primary'?'Primary teacher':'Additional teacher'}</small></span><select aria-label={room.name+' '+subject.name} value={roles[subject.id]??previous} onChange={event=>setRoles(old=>({...old,[subject.id]:event.target.value as AssignmentRole}))}><option value="none" disabled={!canRemove||previous==='additional'&&!isActive(subject.teacher_id)}>Unassigned</option><option value="primary">Primary teacher</option><option value="additional" disabled={!canRemove||previous!=='primary'&&!isActive(subject.teacher_id)}>Additional teacher</option></select></label>;
+     return <label className="teacher-assignment-option" key={subject.id}><span>{subject.name}<small>{previous==='none'?'Currently '+(snapshot.members.find(member=>member.user_id===subject.teacher_id&&member.role==='teacher')?.name||'unassigned'):previous==='primary'?'Primary teacher':'Additional teacher'}</small></span><select aria-label={room.name+' '+subject.name} value={roles[subject.id]??previous} onChange={event=>setRoles(old=>({...old,[subject.id]:event.target.value as AssignmentRole}))}><option value="none" disabled={!canRemove||previous==='additional'&&!isActive(subject.teacher_id)}>Unassigned</option><option value="primary">Primary teacher</option><option value="additional" disabled={!canRemove||previous!=='primary'&&!isActive(subject.teacher_id)}>Additional teacher</option></select></label>;
     })}
     {newSubjects.filter(subject=>subject.class_id===room.id).map(subject=><div className="teacher-assignment-option" key={subject.id}><span>{subject.name}<small>New subject · coefficient {subject.coefficient}</small></span><button className="text-button" onClick={()=>setNewSubjects(old=>old.filter(item=>item.id!==subject.id))}>Remove</button></div>)}
     {!snapshot.subjects.some(subject=>subject.class_id===room.id)&&!newSubjects.some(subject=>subject.class_id===room.id)&&<p className="form-hint">No subjects in this class yet.</p>}

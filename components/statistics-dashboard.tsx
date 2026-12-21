@@ -1,5 +1,7 @@
 'use client';
 
+import {classLabel} from '../lib/education';
+import type {Snapshot} from '../lib/model';
 import {useEffect, useState} from 'react';
 import {combineScores, type Period, type SchoolStatistics, type ScoreStats} from '../lib/statistics';
 import {getSupabase} from '../lib/supabase';
@@ -8,7 +10,7 @@ const score = (value: number | null) => value === null ? '—' : value.toFixed(2
 const rate = (count: number, total: number) => total ? `${(100 * count / total).toFixed(1)}%` : '—';
 
 export default function StatisticsDashboard({schoolId, term, section, admin, demoData, refreshKey}: {
-  schoolId: string; term: number; section: string; admin: boolean; demoData?: SchoolStatistics; refreshKey: object;
+  schoolId: string; term: number; section: string; admin: boolean; demoData?: SchoolStatistics; refreshKey: Snapshot;
 }) {
   const [loaded, setLoaded] = useState<{schoolId: string; term: number; data?: SchoolStatistics; error?: string}>();
   const [period, setPeriod] = useState<Period>('term');
@@ -25,7 +27,7 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
         if (error) throw error;
         setLoaded({schoolId, term, data: data as SchoolStatistics});
       } catch {
-        if (!controller.signal.aborted) setLoaded({schoolId, term, error: 'Statistics could not be loaded. Use Refresh school data to try again.'});
+        if (!controller.signal.aborted) setLoaded(previous=>({schoolId,term,data:previous?.schoolId===schoolId&&previous.term===term?previous.data:undefined,error:'Statistics could not be refreshed. Use Refresh school data to try again.'}));
       }
     })();
     return () => controller.abort();
@@ -35,8 +37,9 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
   const data = demoData ?? current?.data;
   if (!data) return <section className="panel"><div className="section-heading" role={current?.error ? 'alert' : 'status'}>{current?.error || 'Loading statistics…'}</div></section>;
   const matchesSection = (value: string) => section === 'All sections' || section === value;
-  const classes = data.classes.filter(room => matchesSection(room.section));
-  const subjects = data.subjects.filter(subject => matchesSection(subject.section));
+  const labelFor=(id:string,fallback:string)=>{const room=refreshKey.classes.find(item=>item.id===id);return room?classLabel(room):fallback};
+  const classes = data.classes.filter(room => matchesSection(room.section)).map(room=>({...room,name:labelFor(room.id,room.name)}));
+  const subjects = data.subjects.filter(subject => matchesSection(subject.section)).map(subject=>({...subject,class_name:labelFor(subject.class_id,subject.class_name)}));
   const classOptions = new Map([...classes.map(room => [room.id, room.name] as const), ...subjects.map(subject => [subject.class_id, subject.class_name] as const)]);
   const selectedClass = classOptions.has(classId) ? classId : '';
   const visibleSubjects = subjects.filter(subject => !selectedClass || subject.class_id === selectedClass);
@@ -45,6 +48,7 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
   const names = [...new Set(subjects.map(subject => subject.name))];
 
   return <>
+    {current?.error&&<p className="form-hint" role="alert">{current.error}</p>}
     {admin && <section aria-label="School statistics" className="metric-row">
       <div><span>School pass rate</span><strong>{rate(summary.passed, summary.assessed)}</strong><small>{summary.passed} passed · {summary.assessed - summary.passed} failed</small></div>
       <div><span>School average /20</span><strong>{score(summary.assessed ? summary.score_sum / summary.assessed : null)}</strong><small>Weighted by number of assessed students</small></div>
@@ -52,7 +56,7 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
     </section>}
     {(admin || classes.length > 0) && <section className="panel">
       <div className="section-heading"><div><h2>{admin ? 'Class results' : 'Classes I supervise'}</h2><p>Class averages and pass rates use currently saved term marks.</p></div></div>
-      <StatsTable label="Class" rows={classes.map(room => ({id: room.id, name: room.name, detail: room.section, enrolled: room.enrolled, stats: room}))}/>
+      <StatsTable label="Class" rows={classes.map(room => ({id: room.id, name: room.name, enrolled: room.enrolled, stats: room}))}/>
     </section>}
     <section className="panel">
       <div className="section-heading">

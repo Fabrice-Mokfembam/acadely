@@ -1,5 +1,6 @@
 'use client';
 
+import {classLabel} from '../lib/education';
 import {useState} from 'react';
 import {Pencil,Search} from 'lucide-react';
 import {teachesSubject, type Snapshot,type Member} from '../lib/model';
@@ -21,7 +22,7 @@ export default function TeacherDirectory({snapshot, search, onSearch,onManage,on
       ...teacher,
       assignments: snapshot.subjects.filter(subject => teachesSubject(snapshot, subject, teacher.user_id)),
     }));
-  const classNames = new Map(snapshot.classes.map(room => [room.id, room.name]));
+  const classNames = new Map(snapshot.classes.map(room => [room.id, classLabel(room)]));
   const assignmentLabel = (assignment: Snapshot['subjects'][number]) =>
     [assignment.name, classNames.get(assignment.class_id)].filter(Boolean).join(' · ');
 

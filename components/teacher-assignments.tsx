@@ -1,3 +1,4 @@
+import {classLabel} from '../lib/education';
 import {ArrowRight, BookOpen} from 'lucide-react';
 import {assessmentLabel} from '../lib/model';
 import type {ClassRoom, Snapshot, Subject} from '../lib/model';
@@ -40,7 +41,7 @@ export default function TeacherAssignments({classes, subjects, submissions, term
                 const action = submitted ? t('View marks', 'Voir les notes') : status === 'returned' ? t('Correct marks', 'Corriger les notes') : t('Enter marks', 'Saisir les notes');
                 return (
                   <tr key={subject.id}>
-                    <td><strong>{room.name}</strong><small>{room.section}</small></td>
+                    <td><strong>{classLabel(room)}</strong></td>
                     <td>{subject.name}</td>
                     <td><span className="status"><i className={`status-dot ${submitted ? 'green' : 'amber'}`}/>{label}</span></td>
                     <td><button type="button" className="text-button" aria-label={`${action} · ${subject.name} · ${room.name}`} onClick={() => onOpen(subject)}>{action}<ArrowRight size={15}/></button></td>

@@ -8,5 +8,19 @@ export const trades:Record<EducationType,readonly string[]>={
  Commercial:['Accounting','Business Management','Marketing','Secretarial Studies','Office Administration','Business Computing','Taxation','Economics','Banking and Finance'],
 };
 export function classification(room:ClassRoom){
- return [room.section,room.education_type||'General',room.specialization].filter(Boolean).join(' · ');
+ return [room.education_type||'General',room.specialization].filter(Boolean).join(' · ');
+}
+
+const tradeLabels:Record<string,string[]>={
+ 'Automobile Mechanics':['ARM'],'Electrical Engineering (EE)':['EE','EPS'],
+ 'Fashion Design and Clothing':['Fashion Design'],'Building and Construction':['Building']
+};
+
+export function classLabel(room:ClassRoom){
+ const programme=room.education_type||'General';
+ const name=room.name.replace(/\b(?:English|French)\s+(?=General|Technical|Commercial)/gi,'').trim();
+ const label=new RegExp('\\b'+programme+'\\b','i').test(name)?name:`${name} ${programme}`;
+ const specialization=room.specialization?.trim();
+ const hasTrade=specialization&&(label.toLowerCase().includes(specialization.toLowerCase())||(tradeLabels[specialization]||[]).some(alias=>new RegExp('\\b'+alias+'\\b','i').test(label)));
+ return specialization&&!hasTrade?`${label} · ${specialization}`:label;
 }

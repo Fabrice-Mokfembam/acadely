@@ -1,4 +1,6 @@
 'use client';
+import {classLabel} from '../lib/education';
+import type {Snapshot} from '../lib/model';
 import {useEffect,useState} from 'react';
 import {getSupabase} from '../lib/supabase';
 import {combineScores} from '../lib/statistics';
@@ -7,22 +9,33 @@ import {exportStatistics,type ExportSection} from '../lib/statistics-export';
 import {BarChart3,Download,TrendingDown,Users,CheckCircle2,GraduationCap} from 'lucide-react';
 const percentage=(value:number|null)=>value===null?'—':`${value.toFixed(1)}%`;
 
-export default function AcademicIntelligence({schoolId,section,term,admin,refreshKey,demo}:{schoolId:string;section:string;term:number;admin:boolean;refreshKey:object;demo:boolean}){
+export default function AcademicIntelligence({schoolId,section,term,admin,refreshKey,demo}:{schoolId:string;section:string;term:number;admin:boolean;refreshKey:Snapshot;demo:boolean}){
  const [year,setYear]=useState(''),[period,setPeriod]=useState(''),[kind,setKind]=useState<'class'|'subject'>('class'),[classId,setClassId]=useState(''),[subjectName,setSubjectName]=useState('');
- const [data,setData]=useState<IntelligenceData>(),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [loaded,setLoaded]=useState<{schoolId:string;year:string;data:IntelligenceData}>(),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const data=loaded?.schoolId===schoolId&&loaded.year===year?loaded.data:undefined;
  useEffect(()=>{
   if(demo)return;
-  let active=true;
-  setError('');setData(undefined);
-  void getSupabase()?.rpc('academic_intelligence',{p_school:schoolId,p_year:year||null}).then(({data,error})=>{
-   if(active){if(error)setError(error.message);else setData(data as IntelligenceData)}
-  });
-  return()=>{active=false};
+  const supabase=getSupabase();
+  if(!supabase)return;
+  const controller=new AbortController();
+  void (async()=>{
+   try{
+    const {data,error}=await supabase.rpc('academic_intelligence',{p_school:schoolId,p_year:year||null}).abortSignal(controller.signal);
+    if(controller.signal.aborted)return;
+    if(error)throw error;
+    setLoaded({schoolId,year,data:data as IntelligenceData});
+    setError('');
+   }catch(reason){
+    if(!controller.signal.aborted)setError('Statistics could not be refreshed. Use Refresh school data to try again.');
+   }
+  })();
+  return()=>controller.abort();
  },[schoolId,year,refreshKey,demo]);
  if(demo)return <section className="panel"><div className="section-heading"><h2>Advanced academic intelligence</h2><p>Historical analytics are available with a connected school account.</p></div></section>;
  if(!data)return <section className="panel"><div className="section-heading" role={error?'alert':'status'}>{error||'Loading academic intelligence…'}</div></section>;
  const selectedPeriod=period||`term:${term}`;
- const base=data.rows.filter(row=>section==='All sections'||row.section===section);
+ const labelFor=(id:string,fallback:string)=>{const room=refreshKey.classes.find(item=>item.id===id);return room?classLabel(room):fallback};
+ const base=data.rows.filter(row=>section==='All sections'||row.section===section).map(row=>({...row,class_name:labelFor(row.class_id,row.class_name),name:row.kind==='class'?labelFor(row.class_id,row.name):row.name}));
  const selectedYear=base.filter(row=>row.year===data.year);
  const classChoices=new Map(selectedYear.map(row=>[row.class_id,row.class_name]));
  const rows=selectedYear.filter(row=>(!classId||row.class_id===classId)&&row.period===selectedPeriod);
@@ -38,7 +51,7 @@ export default function AcademicIntelligence({schoolId,section,term,admin,refres
  const chosenClass=selectedYear.find(row=>row.class_id===classId);
  const annualRows=base.filter(row=>row.period==='annual'&&row.kind===mode&&(!chosenClass||(row.class_name===chosenClass.class_name&&row.section===chosenClass.section))&&(!subjectName||mode==='class'||row.name===subjectName));
  const annual=data.years.map(year=>({year,stats:combineScores(annualRows.filter(row=>row.year===year))}));
- const declines=data.declines.filter(row=>(section==='All sections'||row.section===section)&&(!classId||row.class_id===classId)&&row.kind===mode&&row.period===selectedPeriod&&(mode==='class'||!subjectName||row.name===subjectName));
+ const declines=data.declines.map(row=>({...row,class_name:labelFor(row.class_id,row.class_name),name:row.kind==='class'?labelFor(row.class_id,row.name):row.name})).filter(row=>(section==='All sections'||row.section===section)&&(!classId||row.class_id===classId)&&row.kind===mode&&row.period===selectedPeriod&&(mode==='class'||!subjectName||row.name===subjectName));
  const subjectChoices=[...new Set(selectedYear.filter(row=>row.kind==='subject').map(row=>row.name))].sort();
  const headers=['Name','Class','Assessed','Passed','Failed','Pass %','Average','Lowest','Highest','<10','10–<12','12–<14','14–<16','16+'];
  function exportRows(rows:IntelligenceRow[]){return rows.map(row=>[row.name,row.class_name,row.assessed,row.passed,row.assessed-row.passed,fmt(passRate(row)),fmt(average(row)),fmt(row.lowest),fmt(row.highest),row.below10,row.from10,row.from12,row.from14,row.from16])}

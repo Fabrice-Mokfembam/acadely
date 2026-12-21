@@ -24,6 +24,8 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/016_optional_student_marks.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/017_report_teacher_names.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/018_available_results.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/019_statistics_performance.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/020_submission_teacher_names.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -81,10 +83,11 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  });
  await assert.rejects(()=>as(outsider,()=>db.query('select public.school_statistics($1,1)',[school])),/School access denied/);
  await as(teacher,async()=>{
-  const result=await db.query<{s:{class_progress:{subjects:{id:string;submissions:Record<string,string>}[];approved_terms:number[]}[];marks:{subject_id:string}[];approvals:unknown[]}}>('select public.school_snapshot($1) s',[school]);
+  const result=await db.query<{s:{class_progress:{subjects:{id:string;submissions:Record<string,string>;teachers:{user_id:string}[]|null}[];approved_terms:number[]}[];marks:{subject_id:string}[];approvals:unknown[]}}>('select public.school_snapshot($1) s',[school]);
   const snapshot=result.rows[0].s;
   assert.deepEqual(snapshot.class_progress[0].approved_terms,[1]);
   assert.equal(snapshot.class_progress[0].subjects.find(subject=>subject.id===sub2)?.submissions['1'],'submitted');
+  assert.equal(snapshot.class_progress[0].subjects.find(subject=>subject.id===sub2)?.teachers,null);
   assert.ok(snapshot.marks.every(mark=>mark.subject_id===sub));
   assert.equal(snapshot.approvals.length,0);
  });

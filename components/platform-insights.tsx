@@ -1,6 +1,6 @@
 'use client';
 import {useState,useEffect} from 'react';
-import {Building2,Users,GraduationCap,FileCheck2,Download,Search,KeyRound,RefreshCw,Pencil} from 'lucide-react';
+import {Building2,Users,GraduationCap,FileCheck2,Download,Search,KeyRound,RefreshCw,Pencil,X} from 'lucide-react';
 import {getSupabase} from '../lib/supabase';
 import {generateTemporaryPassword} from '../lib/passwords';
 import {saveBlob} from '../lib/excel';
@@ -54,8 +54,16 @@ export function PlatformSchoolMembers({schoolId,token,onUpdated}:{schoolId:strin
  }
  return <section className="owner-member-section"><div className="owner-panel-head"><div><h2>School accounts</h2><p>Administrators and teachers in this workspace.</p></div><label className="owner-search"><Search size={15}/><input placeholder="Search members" aria-label="Search members" value={query} onChange={event=>setQuery(event.target.value)}/></label></div>
  {loading?<p className="owner-empty">Loading accounts…</p>:<div className="table-scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Classes</th><th>Action</th></tr></thead><tbody>{members.filter(member=>[member.name,member.email,member.phone_number].join(' ').toLowerCase().includes(query.toLowerCase())).map(member=><tr key={member.user_id}><td><strong>{member.name}</strong><small>{[member.email,member.phone_number].filter(Boolean).join(' · ')}</small></td><td>{member.role==='admin'?'Administrator':'Teacher'}</td><td>{member.active?'Active':'Inactive'}</td><td>{member.assigned_classes}</td><td>{member.role==='admin'&&<div className="inline-controls"><button className="text-button" disabled={busy} onClick={()=>{setEditing(member);setTarget(null);setNotice('');setError('')}}><Pencil size={14}/> Edit</button><button className="text-button" disabled={busy} onClick={()=>{setEditing(null);setTarget(member);setPassword(generateTemporaryPassword());setNotice('');setError('')}}><KeyRound size={14}/> Reset</button></div>}</td></tr>)}</tbody></table></div>}
- {error&&<p className="inline-error" role="alert">{error}</p>}
- {editing&&<form className="owner-reset-form" key={editing.user_id} onSubmit={editAdministrator}><strong>Edit administrator details</strong><label className="field"><span>Full name</span><input name="name" defaultValue={editing.name} required minLength={2} maxLength={120}/></label><label className="field"><span>Login email</span><input name="email" type="email" defaultValue={editing.email} required maxLength={254}/></label><div className="inline-controls"><button className="button primary" disabled={busy}>Save changes</button><button type="button" className="button secondary" disabled={busy} onClick={()=>setEditing(null)}>Cancel</button></div></form>}
+ {error&&!editing&&<p className="inline-error" role="alert">{error}</p>}
+ {editing&&<div className="modal-backdrop" onClick={()=>{if(!busy)setEditing(null)}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="edit-admin-title" onClick={event=>event.stopPropagation()}>
+  <header><h2 id="edit-admin-title">Edit administrator details</h2><button type="button" className="icon-button" aria-label="Close" disabled={busy} onClick={()=>setEditing(null)}><X size={18}/></button></header>
+  <form key={editing.user_id} onSubmit={editAdministrator}>
+   <label className="field"><span>Full name</span><input name="name" defaultValue={editing.name} autoFocus required minLength={2} maxLength={120}/></label>
+   <label className="field"><span>Login email</span><input name="email" type="email" defaultValue={editing.email} required maxLength={254}/></label>
+   {error&&<p className="inline-error" role="alert">{error}</p>}
+   <div className="modal-actions"><button type="button" className="button secondary" disabled={busy} onClick={()=>setEditing(null)}>Cancel</button><button className="button primary" disabled={busy}>{busy?'Saving…':'Save changes'}</button></div>
+  </form>
+ </section></div>}
  {!target&&notice&&<p className="notice" role="status">{notice}</p>}
  {target&&<form className="owner-reset-form" onSubmit={event=>{event.preventDefault();void reset()}}><strong>Reset password for {target.name}</strong><span>{target.email}</span><label className="field"><span>Temporary password</span><input type="text" minLength={6} maxLength={128} required value={password} onChange={event=>setPassword(event.target.value)}/></label><div className="inline-controls"><button type="button" className="button secondary" disabled={busy} onClick={()=>setPassword(generateTemporaryPassword())}><RefreshCw size={14}/> Generate</button><button className="button primary" disabled={busy}>Reset password</button><button type="button" className="button secondary" disabled={busy} onClick={()=>{setTarget(null);setPassword('');setNotice('')}}>Close</button></div>{notice&&<p className="notice" role="status">{notice}</p>}</form>}
  </section>;

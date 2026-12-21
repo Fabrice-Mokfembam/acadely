@@ -4,7 +4,7 @@ import {useState} from 'react';
 import {ArrowRight, BookOpen, Plus,Pencil} from 'lucide-react';
 import type {ClassRoom, Snapshot} from '../lib/model';
 import ViewSwitch, {type ListView} from './view-switch';
-import {educationTypes,trades} from '../lib/education';
+import {educationTypes,trades,classLabel} from '../lib/education';
 
 export default function ClassDirectory({snapshot, classes, selectedId, onSelect, onAdd,onEdit}: {
   snapshot: Snapshot;
@@ -46,8 +46,8 @@ export default function ClassDirectory({snapshot, classes, selectedId, onSelect,
         <div className="class-grid">
           {rows.map(room => (
             <article key={room.id} className={`class-card ${selectedId === room.id ? 'selected' : ''}`}>
-              <span className="class-icon"><BookOpen size={20}/></span><h3>{room.name}</h3>
-              <p>{room.level} · {room.section} · {room.education_type||'General'}{room.specialization?' · '+room.specialization:''}</p><span>{room.studentCount} students · {room.subjectCount} subjects</span><div className="class-card-actions"><button type="button" className="text-button" onClick={()=>onSelect(room.id)}>View subjects <ArrowRight size={14}/></button><button type="button" className="text-button" onClick={()=>onEdit(room)}><Pencil size={14}/> Edit</button></div>
+              <span className="class-icon"><BookOpen size={20}/></span><h3>{classLabel(room)}</h3>
+              <p>{room.level}</p><span>{room.studentCount} students · {room.subjectCount} subjects</span><div className="class-card-actions"><button type="button" className="text-button" onClick={()=>onSelect(room.id)}>View subjects <ArrowRight size={14}/></button><button type="button" className="text-button" onClick={()=>onEdit(room)}><Pencil size={14}/> Edit</button></div>
             </article>
           ))}
         </div>
@@ -58,7 +58,7 @@ export default function ClassDirectory({snapshot, classes, selectedId, onSelect,
             <tbody>
               {rows.map(room => (
                 <tr key={room.id} className={selectedId === room.id ? 'selected' : undefined}>
-                  <td><button type="button" className="text-button class-directory-name" title={room.name} aria-pressed={selectedId === room.id} onClick={() => onSelect(room.id)}><span>{room.name}</span><ArrowRight size={14}/></button></td>
+                  <td><button type="button" className="text-button class-directory-name" title={room.name} aria-pressed={selectedId === room.id} onClick={() => onSelect(room.id)}><span>{classLabel(room)}</span><ArrowRight size={14}/></button></td>
                   <td title={room.level}>{room.level}</td><td>{room.section}</td><td>{room.education_type||'General'}</td><td title={room.specialization||undefined}>{room.specialization||'—'}</td><td>{room.studentCount}</td><td>{room.subjectCount}</td><td><button className="text-button" onClick={()=>onEdit(room)}><Pencil size={14}/> Edit</button></td>
                 </tr>
               ))}

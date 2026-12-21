@@ -1,4 +1,5 @@
 import type {Snapshot,Member} from './model.ts';
+import {classLabel} from './education.ts';
 import {teachesSubject} from './model.ts';
 import {saveBlob} from './excel.ts';
 
@@ -13,9 +14,7 @@ export function createTeacherList(snapshot:Snapshot):TeacherListEntry[]{
   classes:snapshot.classes.flatMap(room=>{
    const subjects=snapshot.subjects.filter(subject=>subject.class_id===room.id&&teachesSubject(snapshot,subject,teacher.user_id)).map(subject=>subject.name).sort((a,b)=>a.localeCompare(b));
    const classMaster=room.class_master_id===teacher.user_id;
-   const programme=room.education_type||'General';
-   const className=room.name.toLowerCase().includes(programme.toLowerCase())?room.name:`${room.name} ${programme}`;
-   return subjects.length||classMaster?[{id:room.id,name:[className,room.section,room.specialization].filter(Boolean).join(' · '),subjects,classMaster}]:[];
+   return subjects.length||classMaster?[{id:room.id,name:classLabel(room),subjects,classMaster}]:[];
   }).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),
  }));
 }
