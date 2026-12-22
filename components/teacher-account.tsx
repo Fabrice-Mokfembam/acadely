@@ -6,6 +6,7 @@ import {getSupabase} from '../lib/supabase';
 import {generateTemporaryPassword} from '../lib/passwords';
 
 export default function TeacherAccount({teacher,schoolId,token,demo,onSaved}:{teacher:Member;schoolId:string;token:string;demo:boolean;onSaved:()=>Promise<unknown>}){
+ const [whatsapp,setWhatsapp]=useState(teacher.whatsapp_number||'');
  const [password,setPassword]=useState(''),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[active,setActive]=useState(teacher.active!==false);
  async function action(work:()=>Promise<void>){setBusy(true);setError('');setNotice('');try{await work()}catch(e){setError(String((e as {message?:string})?.message||e))}finally{setBusy(false)}}
  return <div className="teacher-account">
@@ -15,6 +16,15 @@ export default function TeacherAccount({teacher,schoolId,token,demo,onSaved}:{te
     const {error}=await getSupabase()!.rpc('set_teacher_active',{p_school:schoolId,p_user:teacher.user_id,p_active:!active});
     if(error)throw error;setActive(!active);setNotice(active?'Account deactivated.':'Account reactivated.');await onSaved();
    })}}>{active?'Deactivate account':'Reactivate account'}</button>
+  </section>
+  <section><h3>WhatsApp contact</h3><p>Academic notifications use this number when available, or the teacher's email otherwise.</p>
+   <form onSubmit={event=>{event.preventDefault();void action(async()=>{
+    const {error}=await getSupabase()!.rpc('notification_preferences',{p_school:schoolId,p_user:teacher.user_id,p_number:whatsapp.trim(),p_whatsapp:!!whatsapp.trim(),p_email:!!teacher.email});
+    if(error)throw error;await onSaved();setNotice('Contact updated.');
+   })}}>
+    <label className="field"><span>WhatsApp number (optional)</span><input type="tel" value={whatsapp} onChange={event=>setWhatsapp(event.target.value)} pattern="[+][1-9][0-9]{7,14}" placeholder="+237676178054"/></label>
+    <button className="button secondary" disabled={busy||demo}>Save contact</button>
+   </form>
   </section>
   <section><h3>Reset password</h3><p>Choose a new password and share it privately with the teacher. Password changes remain optional after sign-in.</p>
    <form onSubmit={event=>{event.preventDefault();if(!window.confirm(`Reset the password for ${teacher.name}?`))return;void action(async()=>{

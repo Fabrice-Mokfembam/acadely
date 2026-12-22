@@ -18,11 +18,10 @@ export async function POST(request:Request){
  if((email&&!/^\S+@\S+\.\S+$/.test(email))||(rawPhone&&!phone)||(!email&&!phone))return Response.json({error:'Enter a valid email address or phone number (or both).'},{status:400});
  const whatsapp=typeof body.whatsapp_number==='string'?body.whatsapp_number.trim():'';
  if(whatsapp&&!/^\+[1-9][0-9]{7,14}$/.test(whatsapp))return Response.json({error:'Enter a valid international WhatsApp number.'},{status:400});
- if(body.whatsapp_opt_in===true&&!whatsapp)return Response.json({error:'WhatsApp consent requires a number.'},{status:400});
  const admin=createClient(url,secret,{auth:{persistSession:false}});
  const {data:created,error:createError}=await admin.auth.admin.createUser({...(email?{email,email_confirm:true}:{}),...(phone?{phone,phone_confirm:true}:{}),password:body.password,user_metadata:{name:body.name}});
  if(createError)return Response.json({error:createError.message},{status:400});
- const {error:insertError}=await admin.from('memberships').insert({school_id:body.school_id,user_id:created.user.id,name:body.name.trim(),email,role:'teacher',phone_number:phone,email_notifications:!!email,...(whatsapp?{whatsapp_number:whatsapp,whatsapp_opt_in:body.whatsapp_opt_in===true}:{})});
+ const {error:insertError}=await admin.from('memberships').insert({school_id:body.school_id,user_id:created.user.id,name:body.name.trim(),email,role:'teacher',phone_number:phone,email_notifications:!!email,...(whatsapp?{whatsapp_number:whatsapp,whatsapp_opt_in:true}:{})});
  if(insertError){await admin.auth.admin.deleteUser(created.user.id);return Response.json({error:insertError.message},{status:400});}
  return Response.json({ok:true,user_id:created.user.id});
 }

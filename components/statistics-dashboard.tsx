@@ -47,9 +47,9 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
   const enrolled = classes.reduce((total, room) => total + room.enrolled, 0);
   const names = [...new Set(subjects.map(subject => subject.name))];
 
-  return <>
+  return <div className="statistics-details">
     {current?.error&&<p className="form-hint" role="alert">{current.error}</p>}
-    {admin && <section aria-label="School statistics" className="metric-row">
+    {admin && <section aria-label="School statistics" className="statistics-summary">
       <div><span>School pass rate</span><strong>{rate(summary.passed, summary.assessed)}</strong><small>{summary.passed} passed · {summary.assessed - summary.passed} failed</small></div>
       <div><span>School average /20</span><strong>{score(summary.assessed ? summary.score_sum / summary.assessed : null)}</strong><small>Weighted by number of assessed students</small></div>
       <div><span>Saved results coverage</span><strong>{summary.assessed}<em> / {enrolled}</em></strong><small>{enrolled - summary.assessed} students without marks</small></div>
@@ -61,7 +61,7 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
     <section className="panel">
       <div className="section-heading">
         <div><h2>Subject results</h2><p>Sequence and term figures use currently saved marks.</p></div>
-        <div className="inline-controls">
+        <div className="statistics-detail-filters">
           <select aria-label="Subject statistics period" value={period} onChange={event => setPeriod(event.target.value as Period)}>
             <option value="term">Full term</option><option value="first">Sequence {term * 2 - 1}</option><option value="second">Sequence {term * 2}</option>
           </select>
@@ -83,7 +83,7 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
       })}/>
     </section>}
     <p className="form-hint">Pass mark is 10/20. Absences count as zero. Exemptions and unavailable marks are excluded from pass and fail rates.</p>
-  </>;
+  </div>;
 }
 
 function StatsTable({label, rows, showExempt = false}: {
@@ -97,7 +97,7 @@ function StatsTable({label, rows, showExempt = false}: {
       return <tr key={id}>
         <td><strong>{name}</strong>{detail && <small>{detail}</small>}</td>
         <td>{stats.assessed} / {enrolled}</td><td>{stats.assessed ? stats.passed : '—'}</td><td>{stats.assessed ? failed : '—'}</td>
-        <td>{rate(stats.passed, stats.assessed)}</td><td>{rate(failed, stats.assessed)}</td>
+        <td><span className="statistics-pass">{rate(stats.passed, stats.assessed)}</span></td><td>{rate(failed, stats.assessed)}</td>
         <td>{score(stats.assessed ? stats.score_sum / stats.assessed : null)}</td><td>{score(stats.lowest)}</td><td>{score(stats.highest)}</td>
         {showExempt && <td>{stats.exempt ?? 0}</td>}
       </tr>;

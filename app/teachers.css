@@ -209,3 +209,56 @@
 .academic-setup-tabs{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;}
 .academic-setup-tabs button{white-space:nowrap;}
 @media(max-width:600px){.academic-setup-tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.academic-setup-tabs button{white-space:normal;padding:9px 6px}}
+/* Statistics: consistent spacing, restrained colours and compact controls. */
+.intelligence-dashboard{gap:16px;margin:0 0 24px}
+.intelligence-header{gap:12px;padding:2px 0}
+.intelligence-header h2{font-size:20px;letter-spacing:-.025em}
+.intelligence-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;padding:15px 18px;background:var(--paper);border-color:#e9e7ef;border-radius:12px}
+.intelligence-filters select{height:40px;padding:8px 10px;font-size:12px}
+.intelligence-kpis,.statistics-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.intelligence-kpis article,.statistics-summary>div{display:flex;flex-direction:column;min-width:0;padding:16px 18px;background:var(--paper);border:1px solid #e9e7ef;border-radius:12px;box-shadow:0 2px 5px #28203d05}
+.intelligence-kpis article>span,.statistics-summary>div>span{display:flex;align-items:center;gap:8px;color:#706d81;font-size:12px;font-weight:550}
+.intelligence-kpis article>span svg{padding:6px;width:30px;height:30px;border-radius:8px;background:var(--lavender)}
+.intelligence-kpis strong,.statistics-summary strong{font-size:26px;letter-spacing:-.045em;margin:10px 0 5px;font-weight:650}
+.intelligence-kpis small,.statistics-summary small{font-size:11px;line-height:1.5;color:var(--muted)}
+.intelligence-dashboard .intelligence-grid{align-items:stretch;gap:14px}
+.intelligence-dashboard .intelligence-card{border:1px solid #e9e7ef;border-radius:12px;padding:18px;box-shadow:0 2px 5px #28203d05}
+.intelligence-dashboard .intelligence-card h3{font-size:14px;font-weight:650}
+.intelligence-card>p{font-size:11px}
+.intelligence-chart-scroll{max-height:300px;margin-top:12px}
+.intelligence-dashboard .intelligence-chart-row{grid-template-columns:minmax(66px,1fr) minmax(32px,1.15fr) 48px;font-size:11px;gap:8px;margin:12px 0}
+.intelligence-dashboard .intelligence-chart-row b{font-size:11px}
+.intelligence-dashboard .intelligence-stack{background:#edd3d7}
+.intelligence-dashboard .intelligence-stack i{background:#59a88b}
+.intelligence-dashboard .intelligence-stack.no-data{background:#eeedf2}
+.intelligence-legend i{background:#59a88b}
+.intelligence-legend span:last-child i{background:#edd3d7}
+.intelligence-distribution{gap:6px}
+.intelligence-column-track{height:108px;width:min(100%,34px)}
+.intelligence-distribution small{white-space:normal;text-align:center}
+.intelligence-thresholds{gap:4px}
+.intelligence-table{border-color:#e9e7ef;box-shadow:0 2px 5px #28203d05}
+.intelligence-table .section-heading>svg{color:var(--muted)}
+.statistics-details{display:grid;gap:16px}
+.statistics-details .panel{margin:0}
+.statistics-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+.statistics-summary em{font-style:normal;font-size:14px;color:var(--muted)}
+.statistics-detail-filters{display:flex;flex-wrap:wrap;gap:8px}
+.statistics-detail-filters select{font-size:12px;max-width:100%;min-height:38px}
+.statistics-details .section-heading{flex-wrap:wrap}
+.statistics-details .section-heading>div:first-child{flex:1 1 220px}
+.statistics-pass{font-weight:600;color:#21805d}
+@media(max-width:1100px){.intelligence-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .intelligence-dashboard,.statistics-details{gap:12px}
+ .intelligence-header h2{font-size:18px}
+ .intelligence-filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:10px}
+ .intelligence-kpis,.statistics-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .intelligence-kpis article,.statistics-summary>div{padding:12px}
+ .intelligence-kpis article>span,.statistics-summary>div>span{font-size:11px}
+ .intelligence-kpis strong,.statistics-summary strong{font-size:23px}
+ .intelligence-kpis article>span svg{width:26px;height:26px;padding:5px}
+ .intelligence-dashboard .intelligence-card{padding:15px}
+ .statistics-detail-filters{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .statistics-detail-filters select{width:100%}
+}

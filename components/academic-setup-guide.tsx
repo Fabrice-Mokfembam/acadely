@@ -1,6 +1,6 @@
 import {Info} from 'lucide-react';
 
-export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classes'|'subjects'|'tools'|'students'|'class-lists'|'teachers'|'mark-submissions'|'submission-overview'|'submission-deadlines'|'results'|'report-cards';french:boolean}){
+export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classes'|'subjects'|'tools'|'students'|'class-lists'|'teachers'|'mark-submissions'|'submission-overview'|'submission-deadlines'|'results'|'report-cards'|'statistics';french:boolean}){
  const t=(en:string,fr:string)=>french?fr:en;
  const guides={
   structure:{
@@ -46,6 +46,10 @@ export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classe
   'report-cards':{
    title:t('Preview, download and print report cards','Prévisualisez, téléchargez et imprimez les bulletins'),
    body:<><p>{t('Choose the term, class level and programme. Select View all reports for the class or Preview & download for an individual student. In the preview, use Print or Download PDF.','Choisissez le trimestre, le niveau et la filière. Sélectionnez Voir tous les bulletins pour la classe ou Prévisualiser et télécharger pour un élève. Dans l’aperçu, utilisez Imprimer ou Télécharger le PDF.')}</p><p>{t('Report cards are available before results are approved, using the marks already saved. They remain drafts until approval. Use School-wide PDF to download all student reports for the term.','Les bulletins sont disponibles avant la validation des résultats, à partir des notes déjà enregistrées. Ils restent provisoires jusqu’à la validation. Utilisez le PDF de toute l’école pour télécharger tous les bulletins du trimestre.')}</p></>
+  },
+  statistics:{
+   title:t('Understand school performance','Comprenez les performances scolaires'),
+   body:<><p>{t('Choose a subsystem and term, then use the filters to compare classes or subjects for a particular period. Detailed results shows the individual figures, and the performance dashboard shows trends and charts.','Choisissez un sous-système et un trimestre, puis filtrez par classe, matière et période. Les résultats détaillés affichent les chiffres et le tableau de bord présente les tendances.')}</p><p>{t('A pass is 10/20 or above. Pass and failure rates use students with recorded results. Blank and exempt marks are excluded.','La moyenne de réussite est de 10/20. Les taux de réussite et d’échec utilisent les résultats enregistrés. Les notes vides et les dispenses sont exclues.')}</p></>
   },
   tools:{
    title:t('Manage your academic records','Gérez vos dossiers scolaires'),

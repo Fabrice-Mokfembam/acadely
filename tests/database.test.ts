@@ -28,6 +28,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/020_submission_teacher_names.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/021_platform_delete_school.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/022_reopen_class_assessments.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/023_contact_based_notifications.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -235,6 +236,13 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await op(outsider,{kind:'save_marks',subject_id:blankSubject,sequence:1,marks:[{student_id:optionalStudent,value:11,status:'mark',revision:1}]},other);
 
 
+ // Delivery follows the available contact rather than the legacy preference flags.
+ await db.query("update public.memberships set whatsapp_number='+237676178054',whatsapp_opt_in=false,email_notifications=false where school_id=$1 and user_id=$2",[other,outsider]);
+ await db.query("select private.notify_user($1,$2,'contact-whatsapp','Test','Test','/')",[other,outsider]);
+ await db.query("update public.memberships set whatsapp_number=null where school_id=$1 and user_id=$2",[other,outsider]);
+ await db.query("select private.notify_user($1,$2,'contact-email','Test','Test','/')",[other,outsider]);
+ const routed=await db.query<{event_key:string;channel:string}>("select n.event_key,o.channel from public.notifications n join public.notification_outbox o on o.notification_id=n.id where n.school_id=$1 and n.event_key in ('contact-whatsapp','contact-email') order by n.event_key",[other]);
+ assert.deepEqual(routed.rows,[{event_key:'contact-email',channel:'email'},{event_key:'contact-whatsapp',channel:'whatsapp'}]);
  // Deletion is restricted to the platform owner and requires the exact school name.
  const exclusive=crypto.randomUUID();
  await db.query('insert into auth.users values($1)',[exclusive]);
