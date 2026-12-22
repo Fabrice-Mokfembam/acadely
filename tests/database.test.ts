@@ -27,6 +27,7 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await db.exec(await readFile(new URL('../supabase/migrations/019_statistics_performance.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/020_submission_teacher_names.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/021_platform_delete_school.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/022_reopen_class_assessments.sql',import.meta.url),'utf8'));
  const as=async<T>(uid:string,fn:()=>Promise<T>)=>{await db.query("select set_config('test.uid',$1,false)",[uid]);await db.exec('set role authenticated');try{return await fn()}finally{await db.exec('reset role')}};
  const school=await as(admin,async()=>{const r=await db.query<{id:string}>("select public.create_school('Test Academy','Douala','2026/2027') id");return r.rows[0].id});
  const other=await as(outsider,async()=>{const r=await db.query<{id:string}>("select public.create_school('Other School','Buea','2026/2027') id");return r.rows[0].id});
@@ -222,6 +223,17 @@ test('Supabase migration: tenant security, revisions, locking, approval and annu
  await op(outsider,{kind:'reopen_subject',subject_id:optionalSubject,sequence:7},other);
  await assert.rejects(()=>op(outsider,{kind:'save_marks',subject_id:blankSubject,sequence:1,marks:[{student_id:optionalStudent,value:10,status:'mark',revision:0}]},other),/locked/i);
  await op(outsider,{kind:'save_marks',subject_id:optionalSubject,sequence:7,marks:[{student_id:optionalStudent,value:16,status:'mark',revision:1}]},other);
+ // Whole-class reopening also works after an individual assessment was reopened.
+ await assert.rejects(()=>op(teacher,{kind:'reopen_class',class_ids:[optionalClass],term:1},other),/Administrator only/);
+ await op(outsider,{kind:'reopen_class',class_ids:[optionalClass],term:1},other);
+ assert.equal((await db.query('select 1 from public.approval_assessment_locks where school_id=$1 and subject_id in ($2,$3)',[other,optionalSubject,blankSubject])).rows.length,0);
+ await op(outsider,{kind:'save_marks',subject_id:blankSubject,sequence:1,marks:[{student_id:optionalStudent,value:10,status:'mark',revision:0}]},other);
+ await op(outsider,{kind:'approve',class_id:optionalClass,term:1},other);
+ await op(outsider,{kind:'reopen_class',class_ids:[optionalClass],term:1},other);
+ const reopened=await db.query<{status:string}>('select status from public.submissions where school_id=$1 and subject_id=$2 and sequence=1',[other,blankSubject]);
+ assert.equal(reopened.rows[0].status,'returned');
+ await op(outsider,{kind:'save_marks',subject_id:blankSubject,sequence:1,marks:[{student_id:optionalStudent,value:11,status:'mark',revision:1}]},other);
+
 
  // Deletion is restricted to the platform owner and requires the exact school name.
  const exclusive=crypto.randomUUID();

@@ -1,6 +1,6 @@
 import {Info} from 'lucide-react';
 
-export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classes'|'subjects'|'tools'|'students'|'class-lists'|'teachers'|'mark-submissions'|'submission-overview'|'submission-deadlines';french:boolean}){
+export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classes'|'subjects'|'tools'|'students'|'class-lists'|'teachers'|'mark-submissions'|'submission-overview'|'submission-deadlines'|'results';french:boolean}){
  const t=(en:string,fr:string)=>french?fr:en;
  const guides={
   structure:{
@@ -38,6 +38,10 @@ export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classe
   'submission-deadlines':{
    title:t('How submission deadlines work','Fonctionnement des dates limites'),
    body:<><p>{t('A deadline is optional and applies to all teachers for the selected assessment. Once the date and time pass, teachers can view saved marks but cannot edit or submit them. Existing marks remain available for results and report cards.','Une date limite est facultative et s’applique à tous les enseignants pour l’évaluation choisie. Après cette date, les enseignants peuvent consulter les notes enregistrées, mais ne peuvent plus les modifier ni les soumettre. Les notes restent disponibles pour les résultats et les bulletins.')}</p><p>{t('The deadline does not automatically submit marks or approve results. Administrators can extend or clear it to restore teacher access. Submitted or approved marks must also be reopened before editing.','La date limite ne soumet pas automatiquement les notes et ne valide pas les résultats. L’administrateur peut la prolonger ou la supprimer pour rétablir l’accès. Les notes soumises ou validées doivent aussi être rouvertes avant modification.')}</p></>
+  },
+  results:{
+   title:t('Review and approve results','Vérifiez et validez les résultats'),
+   body:<><p>{t('Results use saved marks and subject coefficients. Blank marks and exemptions are excluded. In schools using pre-evaluation, the pre-evaluation and exam are averaged for each sequence, then the two sequences form the term average.','Les résultats utilisent les notes enregistrées et les coefficients des matières. Les notes vides et les dispenses sont exclues. Avec la pré-évaluation, la moyenne de la pré-évaluation et de l’examen donne la note de séquence, puis les deux séquences forment la moyenne trimestrielle.')}</p><p><strong>{t('Approve results','Valider les résultats')}</strong> — {t('Locks all marks for the selected classes and term and finalizes their report cards.','Verrouille toutes les notes des classes et du trimestre sélectionnés et finalise leurs bulletins.')}</p><p><strong>{t('Reopen results','Rouvrir les résultats')}</strong> — {t('Reopens all subjects for the selected classes and term at once. Saved marks are retained. For an individual correction, use Mark submissions. Any submission deadline still applies.','Rouvre toutes les matières des classes et du trimestre sélectionnés en une seule fois. Les notes sont conservées. Pour une correction individuelle, utilisez la saisie des notes. Toute date limite reste applicable.')}</p></>
   },
   tools:{
    title:t('Manage your academic records','Gérez vos dossiers scolaires'),

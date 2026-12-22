@@ -34,7 +34,22 @@ export function demoOperation(s:Snapshot,op:Operation):Snapshot{const next=struc
  if(op.kind==='submit'){const sub=next.subjects.find(x=>x.id===op.subject_id)!;if(next.approvals.some(a=>a.class_id===sub.class_id&&a.term===assessmentTerm(Number(op.sequence)))||next.approval_locks?.some(a=>a.subject_id===sub.id&&a.sequence===op.sequence))throw Error('Assessment locked.');if(!next.students.some(x=>x.class_id===sub.class_id))throw Error('This class needs students.');next.submissions=next.submissions.filter(x=>!(x.subject_id===op.subject_id&&x.sequence===op.sequence));next.submissions.push({subject_id:String(op.subject_id),sequence:Number(op.sequence),status:'submitted',note:''});}
  if(op.kind==='reopen_subject'){const sub=next.subjects.find(x=>x.id===op.subject_id)!;const term=assessmentTerm(Number(op.sequence));if(next.approvals.some(a=>a.class_id===sub.class_id&&a.term===term)){next.approval_locks=[...next.approval_locks||[],...next.subjects.filter(s=>s.class_id===sub.class_id).flatMap(s=>assessmentPeriods(next.school,term).map(sequence=>({subject_id:s.id,sequence})))];next.approvals=next.approvals.filter(a=>!(a.class_id===sub.class_id&&(a.term===term||a.term===3)));}next.approval_locks=next.approval_locks?.filter(a=>!(a.subject_id===sub.id&&a.sequence===op.sequence));next.submissions=next.submissions.filter(x=>!(x.subject_id===op.subject_id&&x.sequence===op.sequence));next.submissions.push({subject_id:String(op.subject_id),sequence:Number(op.sequence),status:'returned',note:String(op.note||'Please review marks.')});}
  if(op.kind==='approve'){if(!classHasSavedMarks(next,String(op.class_id),term))throw Error('Save at least one mark before approving results');if(term===3&&![1,2].every(previous=>next.approvals.some(a=>a.class_id===op.class_id&&a.term===previous)))throw Error('Approve terms 1 and 2 first');const results=calculate(next,String(op.class_id),term);next.approvals=next.approvals.filter(x=>!(x.class_id===op.class_id&&x.term===term));next.approvals.push({class_id:String(op.class_id),term,approved_at:new Date().toISOString(),results});}
- if(op.kind==='reopen_class'){if(next.approvals.some(a=>a.class_id===op.class_id&&a.term===term))next.approval_locks=[...next.approval_locks||[],...next.subjects.filter(s=>s.class_id===op.class_id).flatMap(s=>assessmentPeriods(next.school,term).map(sequence=>({subject_id:s.id,sequence})))];next.approvals=next.approvals.filter(x=>!(x.class_id===op.class_id&&(x.term===term||x.term===3)));}
+ if(op.kind==='reopen_class'){
+  const ids=new Set((op.class_ids as string[]|undefined)??[String(op.class_id)]);
+  const periods=assessmentPeriods(next.school,term);
+  for(const subject of next.subjects.filter(s=>ids.has(s.class_id))){
+   for(const sequence of periods){
+    const submission=next.submissions.find(s=>s.subject_id===subject.id&&s.sequence===sequence);
+    const wasLocked=next.approvals.some(a=>a.class_id===subject.class_id&&a.term===term)||next.approval_locks?.some(a=>a.subject_id===subject.id&&a.sequence===sequence);
+    if(submission?.status==='submitted'||(wasLocked&&next.marks.some(m=>m.subject_id===subject.id&&m.sequence===sequence))){
+     if(submission){submission.status='returned';submission.note='Class results reopened for correction.';}
+     else next.submissions.push({subject_id:subject.id,sequence,status:'returned',note:'Class results reopened for correction.'});
+    }
+   }
+  }
+  next.approval_locks=next.approval_locks?.filter(a=>!(periods.includes(a.sequence)&&next.subjects.some(s=>s.id===a.subject_id&&ids.has(s.class_id))));
+  next.approvals=next.approvals.filter(a=>!(ids.has(a.class_id)&&(a.term===term||a.term===3)));
+ }
  if(op.kind==='remark'){const r=op.remark as Snapshot['remarks'][number];if(next.approvals.some(a=>a.class_id===next.students.find(s=>s.id===r.student_id)?.class_id&&a.term===r.term))throw Error('Reopen results before editing remarks.');next.remarks=next.remarks.filter(x=>!(x.student_id===r.student_id&&x.term===r.term));next.remarks.push(r);}
  for(const entity of ['student','subject']){const table=entity==='student'?'students':'subjects';if(op.kind===`update_${entity}`){const item=op.item as {id:string};(next[table] as unknown as {id:string}[])=(next[table] as unknown as {id:string}[]).map(x=>x.id===item.id?item:x);}if(op.kind===`delete_${entity}`){const id=(op.item as {id:string}).id;(next[table] as unknown as {id:string}[])=(next[table] as unknown as {id:string}[]).filter(x=>x.id!==id);next.marks=next.marks.filter(m=>entity==='student'?m.student_id!==id:m.subject_id!==id);}}
  if(op.kind==='import_students')next.students.push(...op.items as Snapshot['students']);
