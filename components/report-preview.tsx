@@ -82,7 +82,7 @@ export default function ReportPreview({results, classResults, school, room, room
           <button className="button secondary" disabled={reading > 0} onClick={() => window.print()}><Printer size={16}/>Print</button>
           <button className="button primary" disabled={busy || reading > 0} onClick={() => onDownload(async () => {
             const {downloadReportBatches} = await import('../lib/pdf');
-            await downloadReportBatches(orderedResults.map(result=>({results:[result],school,room:roomFor(result),term,french,draft:reportDraft,options:optionsFor(result)})),`${room.name}-Term-${term}${reportDraft?'-DRAFT':''}.pdf`);
+            await downloadReportBatches(orderedResults.map(result=>({results:[result],school,room:roomFor(result),term,french,draft:reportDraft,options:optionsFor(result)})),`${room.name}-${evaluation&&period!=='term'?`Sequence-${term*2-(period==='first'?1:0)}`:`Term-${term}`}${reportDraft?'-DRAFT':''}.pdf`);
           })}><Download size={16}/>Download PDF</button>
         </div>
       </header>

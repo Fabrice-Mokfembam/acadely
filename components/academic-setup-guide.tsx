@@ -1,6 +1,6 @@
 import {Info} from 'lucide-react';
 
-export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classes'|'subjects'|'tools'|'students'|'class-lists'|'teachers'|'mark-submissions'|'submission-overview'|'submission-deadlines'|'results';french:boolean}){
+export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classes'|'subjects'|'tools'|'students'|'class-lists'|'teachers'|'mark-submissions'|'submission-overview'|'submission-deadlines'|'results'|'report-cards';french:boolean}){
  const t=(en:string,fr:string)=>french?fr:en;
  const guides={
   structure:{
@@ -42,6 +42,10 @@ export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classe
   results:{
    title:t('Review and approve results','Vérifiez et validez les résultats'),
    body:<><p>{t('Results use saved marks and subject coefficients. Blank marks and exemptions are excluded. In schools using pre-evaluation, the pre-evaluation and exam are averaged for each sequence, then the two sequences form the term average.','Les résultats utilisent les notes enregistrées et les coefficients des matières. Les notes vides et les dispenses sont exclues. Avec la pré-évaluation, la moyenne de la pré-évaluation et de l’examen donne la note de séquence, puis les deux séquences forment la moyenne trimestrielle.')}</p><p><strong>{t('Approve results','Valider les résultats')}</strong> — {t('Locks all marks for the selected classes and term and finalizes their report cards.','Verrouille toutes les notes des classes et du trimestre sélectionnés et finalise leurs bulletins.')}</p><p><strong>{t('Reopen results','Rouvrir les résultats')}</strong> — {t('Reopens all subjects for the selected classes and term at once. Saved marks are retained. For an individual correction, use Mark submissions. Any submission deadline still applies.','Rouvre toutes les matières des classes et du trimestre sélectionnés en une seule fois. Les notes sont conservées. Pour une correction individuelle, utilisez la saisie des notes. Toute date limite reste applicable.')}</p></>
+  },
+  'report-cards':{
+   title:t('Preview, download and print report cards','Prévisualisez, téléchargez et imprimez les bulletins'),
+   body:<><p>{t('Choose the term, class level and programme. Select View all reports for the class or Preview & download for an individual student. In the preview, use Print or Download PDF.','Choisissez le trimestre, le niveau et la filière. Sélectionnez Voir tous les bulletins pour la classe ou Prévisualiser et télécharger pour un élève. Dans l’aperçu, utilisez Imprimer ou Télécharger le PDF.')}</p><p>{t('Report cards are available before results are approved, using the marks already saved. They remain drafts until approval. Use School-wide PDF to download all student reports for the term.','Les bulletins sont disponibles avant la validation des résultats, à partir des notes déjà enregistrées. Ils restent provisoires jusqu’à la validation. Utilisez le PDF de toute l’école pour télécharger tous les bulletins du trimestre.')}</p></>
   },
   tools:{
    title:t('Manage your academic records','Gérez vos dossiers scolaires'),

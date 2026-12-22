@@ -126,7 +126,7 @@ export function reportLayout(result: Result, school: School, room: ClassRoom, te
   y += 24 + sectionGap;
 
   const gutter = 6;
-  const sectionWidth = (width - gutter * 3) / 4;
+  const sectionWidth = individual ? (width - gutter) * .35 : (width - gutter * 3) / 4;
   const headingHeight = compact?15:17;
   const resultRowHeight = compact?15:17;
   const summaryBodyHeight = resultRowHeight * 4;
@@ -135,7 +135,38 @@ export function reportLayout(result: Result, school: School, room: ClassRoom, te
   [`${t('Absences (hours)', 'Absences (heures)')}: ${result.remark.absences}`, `${t('Lateness', 'Retards')}: ${result.remark.lateness}`, `${t('Conduct', 'Conduite')}: ${result.remark.conduct || '-'}`]
     .forEach((value, i) => cell(value, left, y + headingHeight + i * disciplineRowHeight, sectionWidth, disciplineRowHeight, 9, false, 'left'));
   const peers = options.classResults?.length === result.size ? options.classResults : undefined;
-  for (let trm = 1; trm <= 3; trm++) {
+  if(individual){
+    const group=peers??(result.size===1?[result]:undefined);
+    const rawAverage=(student:Result,kind:'pre'|'exam')=>{
+      let points=0,coefficients=0;
+      for(const row of student.rows){
+        const value=kind==='pre'
+          ? (second?row.pre2:row.pre1)??options.preEvaluations?.[student.student.id]?.[row.subject_id]?.[second?1:0]
+          : second?(row.rawSeq2===undefined?row.seq2:row.rawSeq2):(row.rawSeq1===undefined?row.seq1:row.rawSeq1);
+        if(value!=null){points+=value*row.coefficient;coefficients+=row.coefficient;}
+      }
+      return coefficients?points/coefficients:null;
+    };
+    const overall=(student:Result)=>second?student.seq2:student.seq1;
+    const x=left+sectionWidth+gutter, summaryWidth=width-sectionWidth-gutter;
+    const valueWidth=summaryWidth*.22,labelWidth=summaryWidth-valueWidth*2;
+    cell(t(`Sequence ${selectedSequence} results`,`Résultats de la séquence ${selectedSequence}`),x,y,summaryWidth,headingHeight,9,true);
+    const entries:{label:string;average:(student:Result)=>number|null}[]=[
+      {label:t(`Pre-evaluation ${selectedSequence}`,`Pré-évaluation ${selectedSequence}`),average:student=>rawAverage(student,'pre')},
+      {label:t(`Sequence ${selectedSequence} exam`,`Examen de la séquence ${selectedSequence}`),average:student=>rawAverage(student,'exam')},
+      {label:t('Overall sequence result','Résultat général de la séquence'),average:overall},
+    ];
+    ['',t('AVERAGE','MOYENNE'),t('RANK','RANG')].forEach((label,i)=>cell(label,x+(i===0?0:labelWidth+(i-1)*valueWidth),y+headingHeight,i===0?labelWidth:valueWidth,resultRowHeight,8.5,true));
+    entries.forEach(({label,average},i)=>{
+      const top=y+headingHeight+(i+1)*resultRowHeight;
+      const value=average(result);
+      const scores=group?.flatMap(student=>{const mark=average(student);return mark==null?[]:[mark]});
+      const position=value!=null&&scores?.length?String(rank(scores,value)):'';
+      cell(label,x,top,labelWidth,resultRowHeight,8.5,i===2,'left');
+      cell(score(value),x+labelWidth,top,valueWidth,resultRowHeight,8.5,i===2);
+      cell(position,x+labelWidth+valueWidth,top,valueWidth,resultRowHeight,i===2?9.5:8.5,true);
+    });
+  }else for (let trm = 1; trm <= 3; trm++) {
     const x = left + (sectionWidth + gutter) * trm;
     const active = trm === term;
     cell(t(`Term ${trm} results`, `Résultats du trimestre ${trm}`), x, y, sectionWidth, headingHeight, 9, true);
@@ -154,13 +185,13 @@ export function reportLayout(result: Result, school: School, room: ClassRoom, te
     });
   }
   y += headingHeight + summaryBodyHeight + sectionGap;
-  const averages = peers?.flatMap(peer => peer.average == null ? [] : [peer.average]);
+  const averages = (individual&&result.size===1?(peers??[result]):peers)?.flatMap(peer => {const value=individual?(second?peer.seq2:peer.seq1):peer.average;return value==null?[]:[value];});
   const stats = [
     `${t('Class average', 'Moyenne de classe')}: ${score(mean(averages ?? []))}`,
     `${t('Highest', 'Maximum')}: ${score(averages?.length ? Math.max(...averages) : undefined)}`,
     `${t('Lowest', 'Minimum')}: ${score(averages?.length ? Math.min(...averages) : undefined)}`,
   ];
-  if (term === 3) stats.push(`${t('Annual average / rank', 'Moy. annuelle / rang')}: ${score(result.annualAverage)} / ${result.annualPosition ?? '-'}`);
+  if (!individual && term === 3) stats.push(`${t('Annual average / rank', 'Moy. annuelle / rang')}: ${score(result.annualAverage)} / ${result.annualPosition ?? '-'}`);
   stats.forEach((value, i) => cell(value, left + width * i / stats.length, y, width / stats.length, 20, 9, true));
   return elements.map((element,index)=>index < contentStart ? element : {...element,y:element.y+logoOffset});
 }

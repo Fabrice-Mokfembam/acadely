@@ -70,6 +70,29 @@ test('report coefficients appear only for assessed subjects in the selected peri
  const blank={...single,rows:[{...row,seq2:null,average:null,pre2:null,rawSeq2:null}],totalCoef:0};
  assert.ok(!reportLayout(blank,s.school,room,1,false,true,{template:'classic'}).some(item=>item.kind==='text'&&item.value==='73'));
 });
+test('sequence reports show only selected assessment rankings and statistics',()=>{
+ const s=demoData(),room=s.classes[1];
+ s.school.assessment_structure='pre_evaluation';
+ const base=calculate(s,room.id,1)[0];
+ const makeResult=(id:string,pre:number|null,exam:number|null,other:number)=>({
+  ...base,student:{...base.student,id},size:2,seq1:pre==null?exam:exam==null?pre:(pre+exam)/2,seq2:other,average:19,
+  rows:[{...base.rows[0],pre1:pre,rawSeq1:exam,pre2:other,rawSeq2:other,seq1:pre==null?exam:exam==null?pre:(pre+exam)/2,seq2:other}]
+ });
+ const result=makeResult('a',12,18,4),peer=makeResult('b',16,10,20);
+ for(const template of ['evaluation','progress'] as const)for(const period of ['first','second'] as const){
+  const items=reportLayout(result,s.school,room,3,false,false,{template,period,classResults:[result,peer]});
+  const labels=items.filter(item=>item.kind==='text');
+  const sequence=period==='first'?5:6;
+  const row=(label:string)=>{const item=labels.find(item=>item.value===label);assert.ok(item);return labels.filter(value=>Math.abs(value.y-item.y)<.01&&value.x>=item.x).map(value=>value.value)};
+  assert.deepEqual(row(`Pre-evaluation ${sequence}`),period==='first'?['Pre-evaluation 5','12.00','2']:['Pre-evaluation 6','4.00','2']);
+  assert.deepEqual(row(`Sequence ${sequence} exam`),period==='first'?['Sequence 5 exam','18.00','1']:['Sequence 6 exam','4.00','2']);
+  assert.ok(labels.some(item=>item.value===`Class average: ${period==='first'?'14.00':'12.00'}`));
+  assert.ok(labels.every(item=>!/^Term [123] results|Annual average/.test(item.value)));
+ }
+ const items=reportLayout(result,s.school,room,3,false,false,{template:'evaluation',period:'term',classResults:[result,peer]});
+ assert.ok(items.some(item=>item.kind==='text'&&item.value==='Term 3 results'));
+ assert.ok(items.some(item=>item.kind==='text'&&item.value.startsWith('Annual average')));
+});
 test('English and French batch PDFs create valid A4 pages for every student',async()=>{const s=demoData(),room=s.classes[1],results=calculate(s,room.id,1);let blob:import('node:buffer').Blob|undefined;const oldDoc=globalThis.document;Object.assign(globalThis,{document:{createElement:()=>({href:'',download:'',click(){blob=resolveObjectURL(this.href)}})}});try{for(const french of [false,true]){await downloadReports(results,s.school,room,1,french);assert.ok(blob);const doc=await PDFDocument.load(await blob.arrayBuffer());assert.equal(doc.getPageCount(),results.length);assert.ok(Math.abs(doc.getPage(0).getWidth()-595.28)<.01);assert.ok(Math.abs(doc.getPage(0).getHeight()-841.89)<.01);}}finally{Object.assign(globalThis,{document:oldDoc})}});
 test('school-wide PDF mixes class languages and compact layouts with one page per student',async()=>{
  const s=demoData(),school={...s.school,report_email:'school@example.com',report_phone:'+237600000000',report_principal:'Principal'};
