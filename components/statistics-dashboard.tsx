@@ -60,7 +60,7 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
     </section>}
     <section className="panel">
       <div className="section-heading">
-        <div><h2>Subject results</h2><p>Sequence and term figures use currently saved marks.</p></div>
+        <div><h2>Subject results</h2><p>Counts and pass rates include only students with assessed marks for the selected subject and period.</p></div>
         <div className="statistics-detail-filters">
           <select aria-label="Subject statistics period" value={period} onChange={event => setPeriod(event.target.value as Period)}>
             <option value="term">Full term</option><option value="first">Sequence {term * 2 - 1}</option><option value="second">Sequence {term * 2}</option>
@@ -71,15 +71,15 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
         </div>
       </div>
       <StatsTable label="Subject" showExempt rows={visibleSubjects.map(subject => ({
-        id: subject.id, name: subject.name, enrolled: subject.enrolled, stats: subject.periods[period],
+        id: subject.id, name: subject.name, stats: subject.periods[period],
         detail: `${subject.class_name} · ${Number(subject.first_submitted) + Number(subject.second_submitted)}/2 sequences submitted`,
       }))}/>
     </section>
     {admin && <section className="panel">
-      <div className="section-heading"><div><h2>School-wide subject comparison</h2><p>Combines classes by subject name for the selected period. Each student result has equal weight.</p></div></div>
+      <div className="section-heading"><div><h2>School-wide subject comparison</h2><p>Combines assessed students across classes by subject name for the selected period.</p></div></div>
       <StatsTable label="Subject" showExempt rows={names.sort().map(name => {
         const matching = subjects.filter(subject => subject.name === name);
-        return {id: name, name, detail: `${matching.length} classes`, enrolled: matching.reduce((sum, subject) => sum + subject.enrolled, 0), stats: combineScores(matching.map(subject => subject.periods[period]))};
+        return {id: name, name, detail: `${matching.length} classes`, stats: combineScores(matching.map(subject => subject.periods[period]))};
       })}/>
     </section>}
     <p className="form-hint">Pass mark is 10/20. Absences count as zero. Exemptions and unavailable marks are excluded from pass and fail rates.</p>
@@ -87,16 +87,16 @@ export default function StatisticsDashboard({schoolId, term, section, admin, dem
 }
 
 function StatsTable({label, rows, showExempt = false}: {
-  label: string; rows: {id: string; name: string; detail?: string; enrolled: number; stats: ScoreStats}[]; showExempt?: boolean;
+  label: string; rows: {id: string; name: string; detail?: string; enrolled?: number; stats: ScoreStats}[]; showExempt?: boolean;
 }) {
   if (!rows.length) return <p className="empty">No {label.toLowerCase()} statistics are available for this selection.</p>;
   return <div className="table-scroll"><table aria-label={`${label} statistics`}>
-    <thead><tr>{[label, 'Assessed / Enrolled', 'Passed', 'Failed', 'Pass rate', 'Fail rate', 'Average /20', 'Lowest', 'Highest', ...(showExempt ? ['Exempt'] : [])].map(name => <th key={name} scope="col">{name}</th>)}</tr></thead>
+    <thead><tr>{[label, label==='Subject'?'Assessed':'Assessed / Enrolled', 'Passed', 'Failed', 'Pass rate', 'Fail rate', 'Average /20', 'Lowest', 'Highest', ...(showExempt ? ['Exempt'] : [])].map(name => <th key={name} scope="col">{name}</th>)}</tr></thead>
     <tbody>{rows.map(({id, name, detail, enrolled, stats}) => {
       const failed = stats.assessed - stats.passed;
       return <tr key={id}>
         <td><strong>{name}</strong>{detail && <small>{detail}</small>}</td>
-        <td>{stats.assessed} / {enrolled}</td><td>{stats.assessed ? stats.passed : '—'}</td><td>{stats.assessed ? failed : '—'}</td>
+        <td>{stats.assessed}{enrolled!==undefined&&` / ${enrolled}`}</td><td>{stats.assessed ? (label==='Subject'?`${stats.passed} of ${stats.assessed}`:stats.passed) : '—'}</td><td>{stats.assessed ? failed : '—'}</td>
         <td><span className="statistics-pass">{rate(stats.passed, stats.assessed)}</span></td><td>{rate(failed, stats.assessed)}</td>
         <td>{score(stats.assessed ? stats.score_sum / stats.assessed : null)}</td><td>{score(stats.lowest)}</td><td>{score(stats.highest)}</td>
         {showExempt && <td>{stats.exempt ?? 0}</td>}
