@@ -197,15 +197,15 @@
 .submission-overview-filters{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:12px;padding:0 24px 18px;align-items:end;}
 .submission-overview-filters .field{margin:0;min-width:0;}
 .submission-overview-filters .search-box{width:100%;min-height:40px;}
-.submission-overview-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 24px 22px;}
+.submission-overview-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 24px 22px;}
 .submission-overview-metrics article{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:10px;}
 .submission-overview-metrics article>span{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;}
-.submission-overview-metrics article>span svg{color:var(--violet);}
+.submission-overview-metrics article>span svg{color:var(--violet);}.submission-overview .status-dot.gray{background:var(--muted);}
 .submission-overview-metrics strong{font-size:24px;font-weight:650;letter-spacing:-.04em;}
 .submission-overview-metrics small,.submission-overview-note{font-size:11px;color:var(--muted);}
 .submission-overview-note{padding:14px 24px;}
 .submission-overview-teacher+.submission-overview-teacher{margin-top:4px;}
-@media(max-width:700px){.submission-overview-filters{grid-template-columns:1fr 1fr;padding:0 16px 16px}.submission-overview-filters .field:last-child{grid-column:1/-1}.submission-overview-metrics{padding:0 16px 16px;gap:6px}.submission-overview-metrics article{padding:10px;gap:8px}.submission-overview-metrics strong{font-size:19px}.submission-overview-metrics article>span{font-size:10px}.submission-overview-metrics small{font-size:9px}}
+@media(max-width:700px){.submission-overview-filters{grid-template-columns:1fr 1fr;padding:0 16px 16px}.submission-overview-filters .field:last-child{grid-column:1/-1}.submission-overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 16px 16px;gap:6px}.submission-overview-metrics article{padding:10px;gap:8px}.submission-overview-metrics strong{font-size:19px}.submission-overview-metrics article>span{font-size:10px}.submission-overview-metrics small{font-size:9px}}
 .academic-setup-tabs{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;}
 .academic-setup-tabs button{white-space:nowrap;}
 @media(max-width:600px){.academic-setup-tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.academic-setup-tabs button{white-space:normal;padding:9px 6px}}

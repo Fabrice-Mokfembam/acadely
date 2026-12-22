@@ -1,6 +1,6 @@
 import {Info} from 'lucide-react';
 
-export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classes'|'subjects'|'tools'|'students'|'class-lists'|'teachers';french:boolean}){
+export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classes'|'subjects'|'tools'|'students'|'class-lists'|'teachers'|'mark-submissions'|'submission-overview'|'submission-deadlines';french:boolean}){
  const t=(en:string,fr:string)=>french?fr:en;
  const guides={
   structure:{
@@ -26,6 +26,18 @@ export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classe
   teachers:{
    title:t('Manage your teaching team','Gérez votre équipe enseignante'),
    body:<p>{t('Create teacher accounts and assign classes and subjects for the academic year. Use Manage account to update login details and Teachers list to download your staff directory.','Créez les comptes des enseignants et affectez les classes et matières pour l’année scolaire. Gérez les comptes et téléchargez la liste du personnel.')}</p>
+  },
+  'mark-submissions':{
+   title:t('Saving and submitting marks','Enregistrement et soumission des notes'),
+   body:<><p>{t('Marks save automatically as you enter them. Leave a mark blank if a student does not take the subject.','Les notes s’enregistrent automatiquement pendant la saisie. Laissez la note vide si un élève ne suit pas la matière.')}</p><p><strong>{t('Submit marks','Soumettre les notes')}</strong> — {t('Locks the selected subject and assessment. If a correction is needed, the administrator can select that assessment and use Reopen submission.','Verrouille la matière et l’évaluation sélectionnées. Pour une correction, l’administrateur peut sélectionner l’évaluation et rouvrir la soumission.')}</p></>
+  },
+  'submission-overview':{
+   title:t('Track marks by class and subject','Suivez les notes par classe et matière'),
+   body:<><p>{t('Choose a term, assessment and class to see which subjects have saved marks, which have been submitted and which have been reopened for corrections.','Choisissez un trimestre, une évaluation et une classe pour voir les matières dont les notes sont enregistrées, soumises ou rouvertes pour correction.')}</p><p>{t('The student count shows how many students have recorded marks. Blank marks are allowed. Select View marks to open a subject.','Le nombre d’élèves indique combien ont des notes enregistrées. Les notes vides sont autorisées. Sélectionnez Voir les notes pour ouvrir une matière.')}</p></>
+  },
+  'submission-deadlines':{
+   title:t('How submission deadlines work','Fonctionnement des dates limites'),
+   body:<><p>{t('A deadline is optional and applies to all teachers for the selected assessment. Once the date and time pass, teachers can view saved marks but cannot edit or submit them. Existing marks remain available for results and report cards.','Une date limite est facultative et s’applique à tous les enseignants pour l’évaluation choisie. Après cette date, les enseignants peuvent consulter les notes enregistrées, mais ne peuvent plus les modifier ni les soumettre. Les notes restent disponibles pour les résultats et les bulletins.')}</p><p>{t('The deadline does not automatically submit marks or approve results. Administrators can extend or clear it to restore teacher access. Submitted or approved marks must also be reopened before editing.','La date limite ne soumet pas automatiquement les notes et ne valide pas les résultats. L’administrateur peut la prolonger ou la supprimer pour rétablir l’accès. Les notes soumises ou validées doivent aussi être rouvertes avant modification.')}</p></>
   },
   tools:{
    title:t('Manage your academic records','Gérez vos dossiers scolaires'),
