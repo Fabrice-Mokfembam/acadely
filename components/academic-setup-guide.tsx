@@ -1,6 +1,6 @@
 import {Info} from 'lucide-react';
 
-export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classes'|'subjects'|'tools';french:boolean}){
+export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classes'|'subjects'|'tools'|'students'|'class-lists'|'teachers';french:boolean}){
  const t=(en:string,fr:string)=>french?fr:en;
  const guides={
   structure:{
@@ -15,11 +15,23 @@ export default function AcademicSetupGuide({tab,french}:{tab:'structure'|'classe
    title:t('Configure subjects and teachers','Configurez les matières et les enseignants'),
    body:<p>{t('Select a class, add its subjects and coefficients, then assign the teachers. You can assign more than one teacher to a subject and choose a class master or mistress.','Sélectionnez une classe, ajoutez ses matières et coefficients, puis affectez les enseignants. Vous pouvez affecter plusieurs enseignants à une matière et choisir un professeur principal.')}</p>
   },
+  students:{
+   title:t('Manage student enrolment','Gérez les inscriptions'),
+   body:<p>{t('Select the subsystem and class to view its students. Add students individually or import a class list. Enrolment applies to the entire academic year.','Sélectionnez le sous-système et la classe pour consulter ses élèves. Ajoutez des élèves individuellement ou importez une liste. L’inscription couvre toute l’année scolaire.')}</p>
+  },
+  'class-lists':{
+   title:t('Generate a class list','Générez une liste de classe'),
+   body:<p>{t('Select a class level, programme and assessment period. Download a PDF or Excel list with blank mark columns for teachers to fill in. Choose All programmes to include every student at that level.','Sélectionnez le niveau, la filière et la période. Téléchargez une liste PDF ou Excel avec des colonnes de notes vides. Choisissez Toutes les filières pour inclure tous les élèves du niveau.')}</p>
+  },
+  teachers:{
+   title:t('Manage your teaching team','Gérez votre équipe enseignante'),
+   body:<p>{t('Create teacher accounts and assign classes and subjects for the academic year. Use Manage account to update login details and Teachers list to download your staff directory.','Créez les comptes des enseignants et affectez les classes et matières pour l’année scolaire. Gérez les comptes et téléchargez la liste du personnel.')}</p>
+  },
   tools:{
    title:t('Manage your academic records','Gérez vos dossiers scolaires'),
    body:<p>{t('Use these tools to import records in bulk, reuse subject lists, transfer students and manage progression between academic years.','Utilisez ces outils pour importer les données en masse, réutiliser les listes de matières, transférer les élèves et gérer leur passage d’une année à l’autre.')}</p>
   }
  };
  const guide=guides[tab];
- return <aside className="academic-setup-guide" aria-label={guide.title} style={{display:'flex',alignItems:'flex-start',gap:12,padding:'16px 18px',marginBottom:20,border:'1px solid #dbe8fa',borderRadius:10,backgroundColor:'#f1f7ff',color:'#254571',fontSize:13,lineHeight:1.65}}><Info size={19} aria-hidden="true" style={{flexShrink:0,marginTop:2,color:'#4775b6'}}/><div style={{minWidth:0,display:'grid',gap:5}}><strong style={{fontSize:13,fontWeight:650}}>{guide.title}</strong>{guide.body}</div></aside>
+ return <aside className="academic-setup-guide" aria-label={guide.title} style={{display:'flex',alignItems:'flex-start',gap:12,padding:'13px 16px',marginBottom:18,border:'1px solid #e7dfff',borderRadius:10,backgroundColor:'var(--lavender, #f3efff)',color:'#464064',fontSize:11,lineHeight:1.55}}><Info size={17} aria-hidden="true" style={{flexShrink:0,marginTop:2,color:'var(--violet, #7055e8)'}}/><div style={{minWidth:0,display:'grid',gap:3}}><strong style={{fontSize:12,fontWeight:650,color:'var(--violet, #7055e8)'}}>{guide.title}</strong>{guide.body}</div></aside>
 }

@@ -101,9 +101,9 @@ html:has(.landing-page){scroll-behavior:smooth;}
 
 .school-overview-totals-heading{font-size:16px;margin-bottom:12px;}
 .school-overview-chart{max-height:360px;overflow-y:auto;}
-.academic-setup-guide{display:flex;align-items:flex-start;gap:12px;padding:15px 18px;margin:0 0 20px;border:1px solid #dbe8fa;border-radius:10px;background:#f1f7ff;color:#254571;}
-.academic-setup-guide>svg{flex-shrink:0;margin-top:2px;color:#4775b6;}
+.academic-setup-guide{display:flex;align-items:flex-start;gap:12px;padding:15px 18px;margin:0 0 20px;border:1px solid #e7dfff;border-radius:10px;background:var(--lavender);color:#464064;}
+.academic-setup-guide>svg{flex-shrink:0;margin-top:2px;color:var(--violet);}
 .academic-setup-guide>div{min-width:0;}
-.academic-setup-guide strong{font-size:13px;font-weight:650;}
-.academic-setup-guide p{font-size:12px;line-height:1.65;margin-top:5px;}
-@media(max-width:600px){.academic-setup-guide{padding:13px 14px;gap:9px;}.academic-setup-guide p{font-size:12px;}}
+.academic-setup-guide strong{font-size:12px;font-weight:650;}
+.academic-setup-guide p{font-size:11px;line-height:1.55;margin:0;}
+@media(max-width:600px){.academic-setup-guide{padding:13px 14px;gap:9px;}.academic-setup-guide p{font-size:11px;}}
