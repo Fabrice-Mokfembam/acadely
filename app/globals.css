@@ -74,3 +74,36 @@ html:has(.landing-page){scroll-behavior:smooth;}
  .mark-selection-panel .mark-selection-grid{padding:17px 18px 20px;gap:16px 14px;}
  .mark-selection-panel .mark-selection-grid select{font-size:12px;padding:10px 9px;}
 }
+
+.school-overview{display:grid;gap:22px;min-width:0;}
+.school-overview-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;}
+.school-overview-stat{display:flex;align-items:center;gap:13px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:18px;min-width:0;}
+.school-overview-icon{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:10px;background:var(--lavender);color:var(--violet);}
+.school-overview-stat>div{min-width:0;display:grid;gap:5px;}
+.school-overview-stat>div>span,.school-overview-results>div>span{font-size:12px;color:var(--muted);}
+.school-overview-stat strong{font-size:26px;line-height:1.15;letter-spacing:-.035em;overflow-wrap:anywhere;}
+.school-overview-performance,.school-overview-comparison{margin:0;}
+.school-overview-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 24px 24px;gap:16px;}
+.school-overview-results>div{display:grid;gap:8px;padding:15px 16px;background:#faf9fc;border-radius:10px;min-width:0;}
+.school-overview-results strong{font-size:28px;line-height:1.2;letter-spacing:-.03em;}
+.school-overview-results strong small{font-size:12px;font-weight:500;color:var(--muted);}
+.school-overview-pass{color:#21845e;}
+.school-overview-fail{color:#b94a57;}
+.school-overview-chart{display:grid;gap:14px;padding:0 24px 24px;}
+.school-overview-chart-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr) 45px;gap:12px;align-items:center;font-size:12px;}
+.school-overview-chart-row>span{overflow-wrap:anywhere;}
+.school-overview-chart-row>strong{text-align:right;font-variant-numeric:tabular-nums;}
+.school-overview-track{height:9px;border-radius:20px;background:#eeebf4;overflow:hidden;}
+.school-overview-track i{display:block;height:100%;background:var(--violet);border-radius:20px;}
+.school-overview-empty{padding:8px 24px 26px;color:var(--muted);font-size:12px;}
+@media(max-width:1050px){.school-overview-totals{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){.school-overview{gap:16px;}.school-overview-totals{gap:10px;}.school-overview-stat{padding:13px;gap:9px;}.school-overview-icon{width:33px;height:33px;}.school-overview-stat strong{font-size:22px;}.school-overview-results{padding:0 14px 16px;gap:8px;}.school-overview-results>div{padding:12px 8px;gap:6px;}.school-overview-results strong{font-size:20px;}.school-overview-results>div>span{font-size:10px;}.school-overview-chart{padding:0 14px 18px;gap:12px;}.school-overview-chart-row{grid-template-columns:minmax(90px,1fr) minmax(0,1fr) 38px;gap:8px;font-size:11px;}}
+
+.school-overview-totals-heading{font-size:16px;margin-bottom:12px;}
+.school-overview-chart{max-height:360px;overflow-y:auto;}
+.academic-setup-guide{display:flex;align-items:flex-start;gap:12px;padding:15px 18px;margin:0 0 20px;border:1px solid #dbe8fa;border-radius:10px;background:#f1f7ff;color:#254571;}
+.academic-setup-guide>svg{flex-shrink:0;margin-top:2px;color:#4775b6;}
+.academic-setup-guide>div{min-width:0;}
+.academic-setup-guide strong{font-size:13px;font-weight:650;}
+.academic-setup-guide p{font-size:12px;line-height:1.65;margin-top:5px;}
+@media(max-width:600px){.academic-setup-guide{padding:13px 14px;gap:9px;}.academic-setup-guide p{font-size:12px;}}

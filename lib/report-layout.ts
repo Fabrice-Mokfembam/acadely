@@ -43,7 +43,9 @@ export function reportLayout(result: Result, school: School, room: ClassRoom, te
     text(line, x, 36 + i * 11, 180, i === 1 ? 7.5 : 8, i !== 1, 'center'));
   letterhead(['REPUBLIC OF CAMEROON', 'Peace - Work - Fatherland', 'MINISTRY OF SECONDARY EDUCATION'], left);
   letterhead(['RÉPUBLIQUE DU CAMEROUN', 'Paix - Travail - Patrie', 'MINISTÈRE DES ENSEIGNEMENTS SECONDAIRES'], right - 180);
-  if (school.logo_data) image(school.logo_data, reportPage.width / 2 - 25, 31, 50, 50);
+  const logoOffset = school.logo_data ? 23 : 0;
+  if (school.logo_data) image(school.logo_data, reportPage.width / 2 - 35, 37, 70, 70);
+  const contentStart = elements.length;
   text(school.name.toUpperCase(), left + 50, 97, width - 100, 14, true, 'center');
   text(school.address, left + 50, 111, width - 100, 8.5, false, 'center');
   cell(`${title} - ${school.year}`, left + 60, 121, width - 120, 21, 10, true);
@@ -160,5 +162,5 @@ export function reportLayout(result: Result, school: School, room: ClassRoom, te
   ];
   if (term === 3) stats.push(`${t('Annual average / rank', 'Moy. annuelle / rang')}: ${score(result.annualAverage)} / ${result.annualPosition ?? '-'}`);
   stats.forEach((value, i) => cell(value, left + width * i / stats.length, y, width / stats.length, 20, 9, true));
-  return elements;
+  return elements.map((element,index)=>index < contentStart ? element : {...element,y:element.y+logoOffset});
 }
